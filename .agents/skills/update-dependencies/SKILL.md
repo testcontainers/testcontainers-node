@@ -22,8 +22,8 @@ Don't work from a fixed list of failure causes. Packages, images and registries 
 ## 2. Adapt, hold back or ignore
 
 - **Adapt** when the new version is fine and our code or tests need to follow it. If tests changed, check that the docs examples included from them still read well.
-- **Hold back** when the new version can't be used yet. On the Dependabot branch, revert that one package or `FROM` line to its previous version. After reverting an npm package, run `npm install --package-lock-only`. Say why in the commit message.
-- **Ignore** when it will stay unusable, for example a runtime dependency that became ESM-only. Propose an `ignore` entry in `dependabot.yml` with a comment saying why.
+- **Hold back** when the new version can't be used yet but a later release is expected to fix it, such as an upstream bug or a pinned vulnerable dependency. On the Dependabot branch, revert that one package or `FROM` line to its previous version. After reverting an npm package, check that the lockfile entries for it and the packages it pulled in match `main`. `npm install --package-lock-only` can keep the new version's tree, so restore those entries from `main` if it does. Say why in the commit message. Hold it back again on each week's PR until a fixed release lands; don't add an `ignore` entry for it.
+- **Ignore** only when no future release is expected to be usable, for example a runtime dependency that became ESM-only. Propose an `ignore` entry in `dependabot.yml` with a comment saying why.
 
 The AGENTS.md rules on runtime dependencies and on module images apply to every bump.
 
