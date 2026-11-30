@@ -35,7 +35,7 @@ import { getContainerPort, getProtocol, hasHostBinding, type PortWithOptionalBin
 import { type ImagePullPolicy, PullPolicy } from "../utils/pull-policy";
 import { selectWaitStrategy } from "../wait-strategies/utils/wait-strategy-selector";
 import { waitForContainer } from "../wait-strategies/wait-for-container";
-import type { WaitStrategy } from "../wait-strategies/wait-strategy";
+import { applyDefaultStartupTimeout, type WaitStrategy } from "../wait-strategies/wait-strategy";
 // biome-ignore lint/suspicious/noImportCycles: fromDockerfile() and build() construct each other; only dereferenced at runtime
 import { GenericContainerBuilder } from "./generic-container-builder";
 import { inspectContainerUntilPortsExposed } from "./inspect-container-util-ports-exposed";
@@ -179,7 +179,7 @@ export class GenericContainer implements TestContainer {
     );
     let waitStrategy = await this.selectWaitStrategy(client, inspectResult);
     if (this.startupTimeoutMs !== undefined) {
-      waitStrategy = waitStrategy.withDefaultStartupTimeout(this.startupTimeoutMs);
+      waitStrategy = applyDefaultStartupTimeout(waitStrategy, this.startupTimeoutMs);
     }
 
     await waitForContainer(client, container, waitStrategy, boundPorts);
@@ -226,7 +226,7 @@ export class GenericContainer implements TestContainer {
 
     let waitStrategy = await this.selectWaitStrategy(client, inspectResult);
     if (this.startupTimeoutMs !== undefined) {
-      waitStrategy = waitStrategy.withDefaultStartupTimeout(this.startupTimeoutMs);
+      waitStrategy = applyDefaultStartupTimeout(waitStrategy, this.startupTimeoutMs);
     }
 
     await waitForContainer(client, container, waitStrategy, boundPorts);

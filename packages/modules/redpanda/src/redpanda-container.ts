@@ -3,6 +3,7 @@ import path from "node:path";
 import { compile } from "handlebars";
 import {
   AbstractStartedContainer,
+  applyDefaultStartupTimeout,
   BoundPorts,
   GenericContainer,
   getContainerRuntimeClient,
@@ -80,9 +81,9 @@ export class RedpandaContainer extends GenericContainer {
       this.exposedPorts
     );
     this.waitStrategy = this.originalWaitStrategy;
-    const waitStrategy = await this.selectWaitStrategy(client, dockerInspectResult);
+    let waitStrategy = await this.selectWaitStrategy(client, dockerInspectResult);
     if (this.startupTimeoutMs !== undefined) {
-      waitStrategy.withStartupTimeout(this.startupTimeoutMs);
+      waitStrategy = applyDefaultStartupTimeout(waitStrategy, this.startupTimeoutMs);
     }
     await waitForContainer(client, dockerContainer, waitStrategy, boundPorts);
   }

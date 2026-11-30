@@ -9,8 +9,6 @@ export interface WaitStrategy {
   isStartupTimeoutSet(): boolean;
 
   getStartupTimeout(): number;
-
-  withDefaultStartupTimeout(startupTimeoutMs: number): WaitStrategy;
 }
 
 export abstract class AbstractWaitStrategy implements WaitStrategy {
@@ -44,4 +42,14 @@ export abstract class AbstractWaitStrategy implements WaitStrategy {
     const clone: this = Object.assign(Object.create(Object.getPrototypeOf(this)), this);
     return clone.withStartupTimeout(startupTimeoutMs);
   }
+}
+
+export function applyDefaultStartupTimeout(waitStrategy: WaitStrategy, startupTimeoutMs: number): WaitStrategy {
+  if (waitStrategy instanceof AbstractWaitStrategy) {
+    return waitStrategy.withDefaultStartupTimeout(startupTimeoutMs);
+  }
+  if (!waitStrategy.isStartupTimeoutSet()) {
+    waitStrategy.withStartupTimeout(startupTimeoutMs);
+  }
+  return waitStrategy;
 }

@@ -45,4 +45,22 @@ describe("CompositeWaitStrategy", { timeout: 180_000 }, () => {
 
     await expect(container.start()).rejects.toThrowError("Composite wait strategy not successful after 100ms");
   });
+
+  it("should not leak a container's startup timeout onto a reused composite's children", async () => {
+    const composite = Wait.forAll([Wait.forSuccessfulCommand("stat /tmp/never.sock")]);
+
+    await expect(
+      new GenericContainer("cristianrgreco/testcontainer:1.1.14")
+        .withWaitStrategy(composite)
+        .withStartupTimeout(1_000)
+        .start()
+    ).rejects.toThrowError(`Shell command "stat /tmp/never.sock" not successful after 1000ms`);
+
+    await expect(
+      new GenericContainer("cristianrgreco/testcontainer:1.1.14")
+        .withWaitStrategy(composite)
+        .withStartupTimeout(2_000)
+        .start()
+    ).rejects.toThrowError(`Shell command "stat /tmp/never.sock" not successful after 2000ms`);
+  });
 });

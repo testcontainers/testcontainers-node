@@ -10,7 +10,7 @@ const container = await new GenericContainer("alpine")
   .start();
 ```
 
-`GenericContainer.withStartupTimeout` only applies to a wait strategy that has not set its own startup timeout. A timeout set explicitly on the wait strategy itself always takes precedence:
+A startup timeout set on the wait strategy itself takes precedence over `withStartupTimeout` on the container or Compose environment:
 
 ```js
 const { GenericContainer, Wait } = require("testcontainers");

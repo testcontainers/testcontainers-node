@@ -14,7 +14,7 @@ import { mapInspectResult } from "../utils/map-inspect-result";
 import { type ImagePullPolicy, PullPolicy } from "../utils/pull-policy";
 import { selectWaitStrategy } from "../wait-strategies/utils/wait-strategy-selector";
 import { waitForContainer } from "../wait-strategies/wait-for-container";
-import type { WaitStrategy } from "../wait-strategies/wait-strategy";
+import { applyDefaultStartupTimeout, type WaitStrategy } from "../wait-strategies/wait-strategy";
 import { StartedDockerComposeEnvironment } from "./started-docker-compose-environment";
 
 export class DockerComposeEnvironment {
@@ -241,7 +241,7 @@ export class DockerComposeEnvironment {
       waitStrategy: this.waitStrategy[containerName] ?? this.defaultWaitStrategy,
     });
     if (this.startupTimeoutMs !== undefined) {
-      waitStrategy = waitStrategy.withDefaultStartupTimeout(this.startupTimeoutMs);
+      waitStrategy = applyDefaultStartupTimeout(waitStrategy, this.startupTimeoutMs);
     }
 
     if (containerLog.enabled()) {
