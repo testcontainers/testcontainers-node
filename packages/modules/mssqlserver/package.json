@@ -32,7 +32,7 @@
   },
   "devDependencies": {
     "@types/mssql": "^12.3.0",
-    "mssql": "^12.7.14"
+    "mssql": "^12.8.1"
   },
   "dependencies": {
     "testcontainers": "^12.2.2"

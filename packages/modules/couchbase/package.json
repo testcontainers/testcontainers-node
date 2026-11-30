@@ -32,7 +32,7 @@
     "testcontainers": "^12.2.2"
   },
   "devDependencies": {
-    "couchbase": "^4.7.2",
+    "couchbase": "^4.8.0",
     "get-port": "^5.1.1"
   }
 }
