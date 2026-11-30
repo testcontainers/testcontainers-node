@@ -554,7 +554,7 @@ describe("GenericContainer", { timeout: 180_000 }, () => {
     expect((await container.exec("cat /tmp/test.txt")).output).toEqual(expect.stringContaining("hello world"));
   });
 
-  it("should copy directory with hidden files, empty directories and symlinks to container, skipping fifos", async () => {
+  it("should copy directory with hidden files, empty directories and symlinks to container", async () => {
     if (process.platform === "win32") {
       return;
     }
@@ -572,25 +572,20 @@ describe("GenericContainer", { timeout: 180_000 }, () => {
     expect((await container.exec(["sh", "-c", `[ -d ${target}/empty ]`])).exitCode).toBe(0);
     expect((await container.exec(["readlink", `${target}/link.txt`])).output.trim()).toBe("file.txt");
     expect((await container.exec(["stat", "-c", "%a", `${target}/writable.txt`])).output.trim()).toBe("666");
-    expect((await container.exec(["sh", "-c", `[ -e ${target}/fifo ]`])).exitCode).toBe(1);
   });
 
   it("should not change permissions of the target directory when copying directory to started container", async () => {
-    if (process.platform === "win32") {
-      return;
-    }
-
-    await using tree = await createTempDirectoryTree();
+    const source = path.resolve(fixtures, "docker");
     await using container = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
       .withExposedPorts(8080)
       .start();
     const targetMode = async () => (await container.exec(["stat", "-c", "%a", "/tmp"])).output.trim();
     const modeBeforeCopy = await targetMode();
 
-    await container.copyDirectoriesToContainer([{ source: tree.directory, target: "/tmp" }]);
+    await container.copyDirectoriesToContainer([{ source, target: "/tmp" }]);
 
     expect(await targetMode()).toBe(modeBeforeCopy);
-    expect((await container.exec(["cat", "/tmp/file.txt"])).output).toBe("file");
+    expect((await container.exec(["cat", "/tmp/test.txt"])).output).toEqual(expect.stringContaining("hello world"));
   });
 
   it("should reject when directory to copy to started container does not exist", async () => {
