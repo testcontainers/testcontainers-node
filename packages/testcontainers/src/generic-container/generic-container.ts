@@ -3,7 +3,7 @@ import type { Readable } from "node:stream";
 import archiver from "archiver";
 import AsyncLock from "async-lock";
 import type { Container, ContainerCreateOptions, ContainerInspectInfo, HostConfig } from "dockerode";
-import { containerLog, hash, log, toNanos } from "../common";
+import { hash, log, toNanos } from "../common";
 import { type ContainerRuntimeClient, getContainerRuntimeClient, ImageName } from "../container-runtime";
 import { CONTAINER_STATUSES } from "../container-runtime/clients/container/types";
 import type { StartedNetwork } from "../network/network";
@@ -36,6 +36,7 @@ import { type ImagePullPolicy, PullPolicy } from "../utils/pull-policy";
 import { selectWaitStrategy } from "../wait-strategies/utils/wait-strategy-selector";
 import { waitForContainer } from "../wait-strategies/wait-for-container";
 import type { WaitStrategy } from "../wait-strategies/wait-strategy";
+import { consumeContainerLogs } from "./consume-container-logs";
 // biome-ignore lint/suspicious/noImportCycles: fromDockerfile() and build() construct each other; only dereferenced at runtime
 import { GenericContainerBuilder } from "./generic-container-builder";
 import { inspectContainerUntilPortsExposed } from "./inspect-container-util-ports-exposed";
@@ -219,7 +220,7 @@ export class GenericContainer implements TestContainer {
       this.exposedPorts
     );
 
-    await this.consumeContainerLogs(client, container);
+    await consumeContainerLogs(client, container, this.logConsumer);
 
     if (this.containerStarting) {
       await this.containerStarting(mappedInspectResult, false);
@@ -306,20 +307,6 @@ export class GenericContainer implements TestContainer {
     }
 
     return tar;
-  }
-
-  private async consumeContainerLogs(client: ContainerRuntimeClient, container: Container): Promise<void> {
-    if (containerLog.enabled() || this.logConsumer !== undefined) {
-      if (this.logConsumer !== undefined) {
-        this.logConsumer(await client.container.logs(container));
-      }
-
-      if (containerLog.enabled()) {
-        (await client.container.logs(container))
-          .on("data", (data) => containerLog.trace(data.trim(), { containerId: container.id }))
-          .on("err", (data) => containerLog.error(data.trim(), { containerId: container.id }));
-      }
-    }
   }
 
   protected containerStarted?(
