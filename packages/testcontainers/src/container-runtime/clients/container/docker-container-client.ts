@@ -219,7 +219,7 @@ export class DockerContainerClient implements ContainerClient {
       }
 
       const exec = await container.exec(execOptions);
-      const stream = await exec.start({ stdin: true, Detach: false, Tty: false });
+      const stream = await exec.start({ Detach: false, Tty: false });
 
       const stdoutStream = new PassThrough();
       const stderrStream = new PassThrough();
@@ -286,10 +286,7 @@ export class DockerContainerClient implements ContainerClient {
     stderrStream: PassThrough
   ): Promise<void> {
     try {
-      await new Promise<void>((res, rej) => {
-        stream.on("end", res);
-        stream.on("error", rej);
-      });
+      await finished(stream, { readable: true, writable: false });
 
       stdoutStream.end();
       stderrStream.end();
