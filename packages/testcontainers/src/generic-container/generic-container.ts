@@ -35,7 +35,7 @@ import { getContainerPort, getProtocol, hasHostBinding, type PortWithOptionalBin
 import { type ImagePullPolicy, PullPolicy } from "../utils/pull-policy";
 import { selectWaitStrategy } from "../wait-strategies/utils/wait-strategy-selector";
 import { waitForContainer } from "../wait-strategies/wait-for-container";
-import type { WaitStrategy } from "../wait-strategies/wait-strategy";
+import { applyDefaultStartupTimeout, type WaitStrategy } from "../wait-strategies/wait-strategy";
 // biome-ignore lint/suspicious/noImportCycles: fromDockerfile() and build() construct each other; only dereferenced at runtime
 import { GenericContainerBuilder } from "./generic-container-builder";
 import { inspectContainerUntilPortsExposed } from "./inspect-container-util-ports-exposed";
@@ -177,9 +177,9 @@ export class GenericContainer implements TestContainer {
     const boundPorts = BoundPorts.fromInspectResult(client.info.containerRuntime.hostIps, mappedInspectResult).filter(
       this.exposedPorts
     );
-    const waitStrategy = await this.selectWaitStrategy(client, inspectResult);
+    let waitStrategy = await this.selectWaitStrategy(client, inspectResult);
     if (this.startupTimeoutMs !== undefined) {
-      waitStrategy.withStartupTimeout(this.startupTimeoutMs);
+      waitStrategy = applyDefaultStartupTimeout(waitStrategy, this.startupTimeoutMs);
     }
 
     await waitForContainer(client, container, waitStrategy, boundPorts);
@@ -224,9 +224,9 @@ export class GenericContainer implements TestContainer {
       await this.containerStarting(mappedInspectResult, false);
     }
 
-    const waitStrategy = await this.selectWaitStrategy(client, inspectResult);
+    let waitStrategy = await this.selectWaitStrategy(client, inspectResult);
     if (this.startupTimeoutMs !== undefined) {
-      waitStrategy.withStartupTimeout(this.startupTimeoutMs);
+      waitStrategy = applyDefaultStartupTimeout(waitStrategy, this.startupTimeoutMs);
     }
 
     await waitForContainer(client, container, waitStrategy, boundPorts);

@@ -34,4 +34,22 @@ export abstract class AbstractWaitStrategy implements WaitStrategy {
   public getStartupTimeout(): number {
     return this.startupTimeoutMs;
   }
+
+  public withDefaultStartupTimeout(startupTimeoutMs: number): WaitStrategy {
+    if (this.startupTimeoutSet) {
+      return this;
+    }
+    const clone: this = Object.assign(Object.create(Object.getPrototypeOf(this)), this);
+    return clone.withStartupTimeout(startupTimeoutMs);
+  }
+}
+
+export function applyDefaultStartupTimeout(waitStrategy: WaitStrategy, startupTimeoutMs: number): WaitStrategy {
+  if (waitStrategy instanceof AbstractWaitStrategy) {
+    return waitStrategy.withDefaultStartupTimeout(startupTimeoutMs);
+  }
+  if (!waitStrategy.isStartupTimeoutSet()) {
+    waitStrategy.withStartupTimeout(startupTimeoutMs);
+  }
+  return waitStrategy;
 }

@@ -1,6 +1,7 @@
 import { satisfies } from "compare-versions";
 import {
   AbstractStartedContainer,
+  applyDefaultStartupTimeout,
   BoundPorts,
   type Content,
   GenericContainer,
@@ -194,9 +195,9 @@ export class KafkaContainer extends GenericContainer {
       this.exposedPorts
     );
     this.waitStrategy = this.originalWaitStrategy;
-    const waitStrategy = await this.selectWaitStrategy(client, dockerInspectResult);
+    let waitStrategy = await this.selectWaitStrategy(client, dockerInspectResult);
     if (this.startupTimeoutMs !== undefined) {
-      waitStrategy.withStartupTimeout(this.startupTimeoutMs);
+      waitStrategy = applyDefaultStartupTimeout(waitStrategy, this.startupTimeoutMs);
     }
     await waitForContainer(client, dockerContainer, waitStrategy, boundPorts);
 
