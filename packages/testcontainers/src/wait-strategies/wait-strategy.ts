@@ -39,8 +39,29 @@ export abstract class AbstractWaitStrategy implements WaitStrategy {
     if (this.startupTimeoutSet) {
       return this;
     }
-    const clone: this = Object.assign(Object.create(Object.getPrototypeOf(this)), this);
-    return clone.withStartupTimeout(startupTimeoutMs);
+    // Overrides only the timeout; other state on `this` stays on the caller's instance.
+    let timeoutMs = startupTimeoutMs;
+    return new Proxy(this, {
+      get: (target, property, receiver) => {
+        if (property === "startupTimeoutMs") {
+          return timeoutMs;
+        }
+        if (property === "startupTimeoutSet") {
+          return true;
+        }
+        return Reflect.get(target, property, receiver);
+      },
+      set: (target, property, value) => {
+        if (property === "startupTimeoutMs") {
+          timeoutMs = value;
+          return true;
+        }
+        if (property === "startupTimeoutSet") {
+          return true;
+        }
+        return Reflect.set(target, property, value);
+      },
+    });
   }
 }
 
