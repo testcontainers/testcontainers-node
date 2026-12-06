@@ -10,7 +10,7 @@ export class CouchDBContainer extends GenericContainer {
     super(image);
     this.withExposedPorts(COUCHDB_PORT)
       .withStartupTimeout(120_000)
-      .withWaitStrategy(Wait.forHttp("/_up", COUCHDB_PORT).forStatusCode(200).withStartupTimeout(60_000));
+      .withWaitStrategy(Wait.forHttp("/_up", COUCHDB_PORT).forStatusCode(200));
   }
 
   public withUsername(username: string): this {

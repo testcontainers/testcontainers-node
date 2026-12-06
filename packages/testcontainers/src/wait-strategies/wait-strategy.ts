@@ -34,4 +34,43 @@ export abstract class AbstractWaitStrategy implements WaitStrategy {
   public getStartupTimeout(): number {
     return this.startupTimeoutMs;
   }
+
+  public withDefaultStartupTimeout(startupTimeoutMs: number): WaitStrategy {
+    if (this.startupTimeoutSet) {
+      return this;
+    }
+    // Overrides only the timeout; other state on `this` stays on the caller's instance.
+    let timeoutMs = startupTimeoutMs;
+    return new Proxy(this, {
+      get: (target, property, receiver) => {
+        if (property === "startupTimeoutMs") {
+          return timeoutMs;
+        }
+        if (property === "startupTimeoutSet") {
+          return true;
+        }
+        return Reflect.get(target, property, receiver);
+      },
+      set: (target, property, value) => {
+        if (property === "startupTimeoutMs") {
+          timeoutMs = value;
+          return true;
+        }
+        if (property === "startupTimeoutSet") {
+          return true;
+        }
+        return Reflect.set(target, property, value);
+      },
+    });
+  }
+}
+
+export function applyDefaultStartupTimeout(waitStrategy: WaitStrategy, startupTimeoutMs: number): WaitStrategy {
+  if (waitStrategy instanceof AbstractWaitStrategy) {
+    return waitStrategy.withDefaultStartupTimeout(startupTimeoutMs);
+  }
+  if (!waitStrategy.isStartupTimeoutSet()) {
+    waitStrategy.withStartupTimeout(startupTimeoutMs);
+  }
+  return waitStrategy;
 }
