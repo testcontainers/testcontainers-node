@@ -1,1 +1,1 @@
-FROM mockserver/mockserver:9.4.0
+FROM mockserver/mockserver:9.4.1
