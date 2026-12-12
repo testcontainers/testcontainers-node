@@ -562,12 +562,8 @@ export class GenericContainer implements TestContainer {
   }
 
   public withResourcesQuota({ memory, cpu }: ResourcesQuota): this {
-    if (memory !== undefined) {
-      this.hostConfig.Memory = Math.ceil(memory * 1024 ** 3);
-    }
-    if (cpu !== undefined) {
-      this.hostConfig.NanoCpus = Math.ceil(cpu * 10 ** 9);
-    }
+    this.hostConfig.Memory = memory !== undefined ? Math.ceil(memory * 1024 ** 3) : undefined;
+    this.hostConfig.NanoCpus = cpu !== undefined ? Math.ceil(cpu * 10 ** 9) : undefined;
     return this;
   }
 

@@ -64,36 +64,36 @@ describe("GenericContainer Dockerfile", { timeout: 180_000 }, () => {
 
   // https://github.com/containers/podman/issues/17779
   if (!process.env.CI_PODMAN) {
-    it("should use pull policy", async () => {
-      const dockerfile = path.resolve(fixtures, "docker");
-      const containerSpec = GenericContainer.fromDockerfile(dockerfile).withPullPolicy(PullPolicy.alwaysPull());
+    describe("pull policy", { concurrent: false }, () => {
+      it("should use pull policy", async () => {
+        const dockerfile = path.resolve(fixtures, "docker");
+        const containerSpec = GenericContainer.fromDockerfile(dockerfile).withPullPolicy(PullPolicy.alwaysPull());
 
-      await containerSpec.build();
-      await using dockerEventStream = await getDockerEventStream();
-      const dockerPullEventPromise = waitForDockerEvent(dockerEventStream.events, "pull");
-      await containerSpec.build();
-      await dockerPullEventPromise;
-    });
-
-    it("should not pull existing image without pull policy", async () => {
-      // Uses its own base image and only watches pull events for it, so other tests running at the same time
-      // (such as "should use pull policy", which always pulls node:10-alpine) cannot trigger a pull event here.
-      const client = await getContainerRuntimeClient();
-      await client.image.pull(new ImageName("docker.io", "node", "12-alpine"));
-
-      const dockerfile = path.resolve(fixtures, "docker-with-buildargs");
-      const containerSpec = GenericContainer.fromDockerfile(dockerfile).withBuildArgs({ VERSION: "12-alpine" });
-
-      await containerSpec.build();
-      await using dockerEventStream = await getDockerEventStream({
-        filters: { type: ["image"], event: ["pull"], image: ["node:12-alpine"] },
+        await containerSpec.build();
+        await using dockerEventStream = await getDockerEventStream();
+        const dockerPullEventPromise = waitForDockerEvent(dockerEventStream.events, "pull");
+        await containerSpec.build();
+        await dockerPullEventPromise;
       });
-      const dockerPullEventPromise = waitForDockerEvent(dockerEventStream.events, "pull");
-      let hasResolved = false;
-      void dockerPullEventPromise.then(() => (hasResolved = true));
-      await containerSpec.build();
 
-      expect(hasResolved).toBeFalsy();
+      it("should not pull existing image without pull policy", async () => {
+        const client = await getContainerRuntimeClient();
+        await client.image.pull(new ImageName("docker.io", "node", "10-alpine"));
+
+        const dockerfile = path.resolve(fixtures, "docker");
+        const containerSpec = GenericContainer.fromDockerfile(dockerfile);
+
+        await containerSpec.build();
+        await using dockerEventStream = await getDockerEventStream({
+          filters: { type: ["image"], event: ["pull"], image: ["node:10-alpine"] },
+        });
+        const dockerPullEventPromise = waitForDockerEvent(dockerEventStream.events, "pull");
+        let hasResolved = false;
+        void dockerPullEventPromise.then(() => (hasResolved = true));
+        await containerSpec.build();
+
+        expect(hasResolved).toBeFalsy();
+      });
     });
   }
 

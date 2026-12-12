@@ -356,8 +356,6 @@ const container = await new GenericContainer("alpine")
   .start();
 ```
 
-Calling `withResourcesQuota` more than once changes only the quotas passed in.
-
 ### With shared memory size
 
 ```js
