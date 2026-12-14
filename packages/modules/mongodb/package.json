@@ -32,7 +32,6 @@
     "mongoose": "^9.12.3"
   },
   "dependencies": {
-    "compare-versions": "^6.1.1",
     "testcontainers": "^12.2.2"
   }
 }
