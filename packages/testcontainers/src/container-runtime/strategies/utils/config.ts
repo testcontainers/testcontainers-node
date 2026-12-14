@@ -5,7 +5,7 @@ import path from "node:path";
 import propertiesReader from "properties-reader";
 import { log } from "../../../common";
 
-export type ContainerRuntimeConfig = {
+type ContainerRuntimeConfig = {
   tcHost?: string;
   dockerHost?: string;
   dockerTlsVerify?: string;
