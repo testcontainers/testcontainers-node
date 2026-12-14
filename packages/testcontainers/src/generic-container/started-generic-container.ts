@@ -4,7 +4,7 @@ import archiver from "archiver";
 import AsyncLock from "async-lock";
 import type Dockerode from "dockerode";
 import type { ContainerInspectInfo } from "dockerode";
-import { containerLog, log } from "../common";
+import { log } from "../common";
 import { type ContainerRuntimeClient, getContainerRuntimeClient } from "../container-runtime";
 // biome-ignore lint/suspicious/noImportCycles: Ryuk and sshd run as GenericContainers; only dereferenced at runtime
 import { getReaper } from "../reaper/reaper";
@@ -25,6 +25,7 @@ import { mapInspectResult } from "../utils/map-inspect-result";
 import type { PortWithOptionalBinding } from "../utils/port";
 import { waitForContainer } from "../wait-strategies/wait-for-container";
 import type { WaitStrategy } from "../wait-strategies/wait-strategy";
+import { consumeContainerLogs } from "./consume-container-logs";
 import { inspectContainerUntilPortsExposed } from "./inspect-container-util-ports-exposed";
 import { StoppedGenericContainer } from "./stopped-generic-container";
 
@@ -39,7 +40,8 @@ export class StartedGenericContainer implements StartedTestContainer {
     private boundPorts: BoundPorts,
     private readonly name: string,
     private readonly waitStrategy: WaitStrategy,
-    private readonly autoRemove: boolean
+    private readonly autoRemove: boolean,
+    private readonly logConsumer?: (stream: Readable) => unknown
   ) {}
 
   protected containerIsStopping?(): Promise<void>;
@@ -101,11 +103,7 @@ export class StartedGenericContainer implements StartedTestContainer {
     const mappedInspectResult = mapInspectResult(this.inspectResult);
     const startTime = new Date(this.inspectResult.State.StartedAt);
 
-    if (containerLog.enabled()) {
-      (await client.container.logs(this.container, { since: startTime.getTime() / 1000 }))
-        .on("data", (data) => containerLog.trace(data.trim(), { containerId: this.container.id }))
-        .on("err", (data) => containerLog.error(data.trim(), { containerId: this.container.id }));
-    }
+    await consumeContainerLogs(client, this.container, this.logConsumer, startTime.getTime() / 1000);
 
     this.boundPorts = BoundPorts.fromInspectResult(client.info.containerRuntime.hostIps, mappedInspectResult).filter(
       Array.from(this.boundPorts.iterator()).map((port) => {
