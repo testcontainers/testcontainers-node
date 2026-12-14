@@ -1,7 +1,7 @@
 import type Dockerode from "dockerode";
 import { log } from "../common";
 import type { BoundPorts } from "../utils/bound-ports";
-import { AbstractWaitStrategy, type WaitStrategy } from "./wait-strategy";
+import { AbstractWaitStrategy, applyDefaultStartupTimeout, type WaitStrategy } from "./wait-strategy";
 
 export class CompositeWaitStrategy extends AbstractWaitStrategy {
   private deadline?: number;
@@ -51,5 +51,18 @@ export class CompositeWaitStrategy extends AbstractWaitStrategy {
   public withDeadline(deadline: number): this {
     this.deadline = deadline;
     return this;
+  }
+
+  public override withDefaultStartupTimeout(startupTimeoutMs: number): WaitStrategy {
+    if (this.isStartupTimeoutSet()) {
+      return this;
+    }
+    const composite = new CompositeWaitStrategy(
+      this.waitStrategies.map((waitStrategy) => applyDefaultStartupTimeout(waitStrategy, startupTimeoutMs))
+    );
+    if (this.deadline !== undefined) {
+      composite.withDeadline(this.deadline);
+    }
+    return composite;
   }
 }
