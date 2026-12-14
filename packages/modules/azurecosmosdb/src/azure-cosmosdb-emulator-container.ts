@@ -5,6 +5,7 @@ import {
   RandomPortGenerator,
   type StartedTestContainer,
   Wait,
+  type WaitStrategy,
 } from "testcontainers";
 
 type Protocol = "http" | "https";
@@ -14,19 +15,17 @@ const DEFAULT_PROTOCOL = "http";
 const DEFAULT_TELEMETRY_ENABLED = false;
 const DEFAULT_EXPLORER_ENABLED = false;
 
-const COSMOS_READY_LOG_MESSAGE = "Now listening on: ";
-
 export class AzureCosmosDbEmulatorContainer extends GenericContainer {
   private readonly key = DEFAULT_KEY;
   private protocol: Protocol = DEFAULT_PROTOCOL;
   private telemetryEnabled = DEFAULT_TELEMETRY_ENABLED;
   private readonly explorerEnabled = DEFAULT_EXPLORER_ENABLED;
   private readonly portGenerator: PortGenerator;
+  private defaultWaitStrategy?: WaitStrategy;
 
   constructor(image: string) {
     super(image);
     this.portGenerator = new RandomPortGenerator();
-    this.withWaitStrategy(Wait.forLogMessage(COSMOS_READY_LOG_MESSAGE));
   }
 
   public withProtocol(protocol: Protocol): this {
@@ -51,8 +50,18 @@ export class AzureCosmosDbEmulatorContainer extends GenericContainer {
       ENABLE_TELEMETRY: this.telemetryEnabled.toString(),
       ENABLE_EXPLORER: this.explorerEnabled.toString(),
     });
+    if (this.waitStrategy === this.defaultWaitStrategy) {
+      this.defaultWaitStrategy = this.createDefaultWaitStrategy(port);
+      this.withWaitStrategy(this.defaultWaitStrategy);
+    }
 
     return new StartedAzureCosmosDbEmulatorContainer(await super.start(), this.key, port, this.protocol);
+  }
+
+  // The gateway can be listening before its database is set up. Listing databases fails until it is.
+  private createDefaultWaitStrategy(port: number): WaitStrategy {
+    const waitStrategy = Wait.forHttp("/dbs", port, { abortOnContainerExit: true }).forStatusCode(200);
+    return this.protocol === "https" ? waitStrategy.usingTls().allowInsecure() : waitStrategy;
   }
 }
 
