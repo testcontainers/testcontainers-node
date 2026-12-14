@@ -110,3 +110,13 @@ export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
 ### Known issues
 
 Same issues as [Colima](#colima).
+
+## Kiri
+
+### Usage
+
+#### MacOS
+
+```bash
+export DOCKER_HOST=unix://${HOME}/.kiri/run/docker.sock
+```
