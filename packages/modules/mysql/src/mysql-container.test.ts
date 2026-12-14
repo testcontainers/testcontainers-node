@@ -15,6 +15,7 @@ describe.each(IMAGES)("MySqlContainer (%s)", { concurrent: false, timeout: 240_0
       database: container.getDatabase(),
       user: container.getUsername(),
       password: container.getUserPassword(),
+      allowPublicKeyRetrieval: true,
     });
 
     const [rows] = await client.execute("SELECT 1 as res");
@@ -61,6 +62,7 @@ describe.each(IMAGES)("MySqlContainer (%s)", { concurrent: false, timeout: 240_0
       database: container.getDatabase(),
       user: container.getUsername(),
       password: container.getUserPassword(),
+      allowPublicKeyRetrieval: true,
     });
 
     const [rows] = await client.execute("SELECT DATABASE() as res");
@@ -80,6 +82,7 @@ describe.each(IMAGES)("MySqlContainer (%s)", { concurrent: false, timeout: 240_0
       database: container.getDatabase(),
       user: container.getUsername(),
       password: container.getUserPassword(),
+      allowPublicKeyRetrieval: true,
     });
 
     const [rows] = await client.execute("SELECT CURRENT_USER() as res");
@@ -120,6 +123,7 @@ describe.each(IMAGES)("MySqlContainer (%s)", { concurrent: false, timeout: 240_0
       database: container.getDatabase(),
       user: container.getUsername(),
       password: container.getUserPassword(),
+      allowPublicKeyRetrieval: true,
     });
 
     const [rows] = await client.execute("SELECT 1 as res");
