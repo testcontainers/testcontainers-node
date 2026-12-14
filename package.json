@@ -30,5 +30,10 @@
   },
   "engines": {
     "node": ">= 22.22"
+  },
+  "overrides": {
+    "@qdrant/js-client-rest": {
+      "undici": "^7.30.1"
+    }
   }
 }
