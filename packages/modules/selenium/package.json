@@ -1,6 +1,6 @@
 {
   "name": "@testcontainers/selenium",
-  "version": "12.2.2",
+  "version": "12.2.3",
   "license": "MIT",
   "keywords": [
     "selenium",
@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "tar-fs": "^3.1.4",
-    "testcontainers": "^12.2.2",
+    "testcontainers": "^12.2.3",
     "tmp": "^0.2.7"
   }
 }

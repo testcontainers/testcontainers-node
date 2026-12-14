@@ -1,6 +1,6 @@
 {
   "name": "@testcontainers/valkey",
-  "version": "12.2.2",
+  "version": "12.2.3",
   "license": "MIT",
   "keywords": [
     "valkey",
@@ -33,6 +33,6 @@
     "redis": "^6.4.0"
   },
   "dependencies": {
-    "testcontainers": "^12.2.2"
+    "testcontainers": "^12.2.3"
   }
 }
