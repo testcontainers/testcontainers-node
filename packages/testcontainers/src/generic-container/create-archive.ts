@@ -1,4 +1,4 @@
-import { promises as fs } from "node:fs";
+import fs from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
@@ -27,7 +27,7 @@ export function createArchive({ files = [], directories = [], contents = [] }: A
       pack.entry({ name, mode }, data);
     }
     for (const { source, target, mode } of directories) {
-      const options = { entries: await fs.readdir(source) };
+      const options = { entries: await fs.promises.readdir(source) };
       await packFromFs(pack, source, options, (name) => path.posix.join(target, name), mode);
     }
     pack.finalize();
@@ -44,8 +44,9 @@ function packFromFs(
   mode: number | undefined
 ): Promise<void> {
   return new Promise((resolve) => {
-    const options: tarFs.PackOptions & { umask: number } = {
+    const options: tarFs.PackOptions & { fs: object; umask: number } = {
       ...sourceOptions,
+      fs: { ...fs, readlink: readRelativeLink },
       pack,
       strict: false,
       finalize: false,
@@ -62,6 +63,16 @@ function packFromFs(
       }),
     };
     tarFs.pack(cwd, options);
+  });
+}
+
+// An absolute link points to a host path, which usually does not exist in the container
+function readRelativeLink(link: string, callback: (err: Error | null, target?: string) => void): void {
+  fs.readlink(link, (err, target) => {
+    if (err) {
+      return callback(err);
+    }
+    callback(null, path.isAbsolute(target) ? path.relative(path.dirname(link), target) || "." : target);
   });
 }
 

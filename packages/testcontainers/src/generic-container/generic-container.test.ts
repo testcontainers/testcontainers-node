@@ -574,6 +574,25 @@ describe("GenericContainer", { timeout: 180_000 }, () => {
     expect((await container.exec(["stat", "-c", "%a", `${target}/writable.txt`])).output.trim()).toBe("666");
   });
 
+  it("should copy absolute symlinks that point to other copied files", async () => {
+    if (process.platform === "win32") {
+      return;
+    }
+
+    await using tree = await createTempDirectoryTree();
+    await using container = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
+      .withCopyDirectoriesToContainer([
+        { source: tree.directory, target: "/tmp/tree" },
+        { source: path.join(tree.directory, "nested"), target: "/tmp/separate/nested" },
+      ])
+      .withCopyFilesToContainer([{ source: path.join(tree.directory, "file.txt"), target: "/tmp/separate/file.txt" }])
+      .withExposedPorts(8080)
+      .start();
+
+    expect((await container.exec(["cat", "/tmp/tree/nested/absolute-link.txt"])).output).toBe("file");
+    expect((await container.exec(["cat", "/tmp/separate/nested/absolute-link.txt"])).output).toBe("file");
+  });
+
   it("should not change permissions of the target directory when copying directory to started container", async () => {
     const source = path.resolve(fixtures, "docker");
     await using container = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")

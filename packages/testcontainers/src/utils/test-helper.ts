@@ -203,6 +203,7 @@ export const createTempDirectoryTree = async (): Promise<{ directory: string } &
   await fs.promises.mkdir(path.join(directory, "nested"));
   await fs.promises.writeFile(path.join(directory, "nested", "file.txt"), "nested");
   await fs.promises.symlink("file.txt", path.join(directory, "link.txt"));
+  await fs.promises.symlink(path.join(directory, "file.txt"), path.join(directory, "nested", "absolute-link.txt"));
 
   return {
     directory,
