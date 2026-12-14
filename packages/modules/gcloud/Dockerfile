@@ -1,4 +1,4 @@
-FROM gcr.io/google.com/cloudsdktool/google-cloud-cli:594.0.1-emulators
+FROM gcr.io/google.com/cloudsdktool/google-cloud-cli:595.0.0-emulators
 FROM fsouza/fake-gcs-server:1.56.1
 FROM ghcr.io/goccy/bigquery-emulator:0.8.1
-FROM gcr.io/cloud-spanner-emulator/emulator:1.5.59
+FROM gcr.io/cloud-spanner-emulator/emulator:1.5.61

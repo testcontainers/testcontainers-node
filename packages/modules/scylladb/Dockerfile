@@ -1,1 +1,1 @@
-FROM scylladb/scylla:2026.4.0
+FROM scylladb/scylla:2026.4.1
