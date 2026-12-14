@@ -1,1 +1,1 @@
-FROM semitechnologies/weaviate:1.41.0
+FROM semitechnologies/weaviate:1.41.3
