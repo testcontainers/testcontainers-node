@@ -7,17 +7,17 @@ Create and start a Docker Compose environment:
 ```js
 const { DockerComposeEnvironment } = require("testcontainers");
 
-const composeFilePath = "/path/to/build-context";
+const composeDirectory = "/path/to/compose-directory";
 const composeFile = "docker-compose.yml";
 
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile).up();
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile).up();
 ```
 
 You can override by providing [multiple compose files](https://docs.docker.com/compose/extends/#multiple-compose-files):
 
 ```js
 const environment = await new DockerComposeEnvironment(
-  composeFilePath, 
+  composeDirectory,
   [
     composeFile1, 
     composeFile2
@@ -28,17 +28,17 @@ const environment = await new DockerComposeEnvironment(
 Provide a list of service names to only start those services:
 
 ```js
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile)
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile)
   .up(["redis", "postgres"]);
 ```
 
 ### With wait strategy
 
-`withWaitStrategy` expects **container names**, not service names. With Docker Compose v2, the default container name for the first replica is usually `<service>-1`.
+Pass the service name from your Compose file or the container name. A service name selects its first replica by default. To wait for another replica, pass its one-based index as the third argument.
 
 ```js
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile)
-  .withWaitStrategy("redis-1", Wait.forLogMessage("Ready to accept connections"))
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile)
+  .withWaitStrategy("redis", Wait.forLogMessage("Ready to accept connections"))
   .withWaitStrategy("postgres-1", Wait.forHealthCheck())
   .up(["redis", "postgres"]);
 ```
@@ -50,7 +50,7 @@ By default, Testcontainers waits for a service health check when one is defined 
 If you'd like to override the default wait strategy for all services, you can do so:
 
 ```js
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile)
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile)
   .withDefaultWaitStrategy(Wait.forListeningPorts())
   .up();
 ```
@@ -62,7 +62,7 @@ Testcontainers will automatically pull an image if it doesn't exist. This is con
 ```js
 const { DockerComposeEnvironment, PullPolicy } = require("testcontainers");
 
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile)
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile)
   .withPullPolicy(PullPolicy.alwaysPull())
   .up();
 ```
@@ -72,7 +72,7 @@ To prevent Compose from pulling service images, use `PullPolicy.neverPull()`:
 ```js
 const { DockerComposeEnvironment, PullPolicy } = require("testcontainers");
 
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile)
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile)
   .withPullPolicy(PullPolicy.neverPull())
   .up();
 ```
@@ -90,7 +90,7 @@ class CustomPullPolicy implements ImagePullPolicy {
   }
 }
 
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile)
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile)
   .withPullPolicy(new CustomPullPolicy())
   .up();
 ```
@@ -100,7 +100,7 @@ Custom policies follow the same [pull policy rules as containers](containers.md#
 ### With rebuild
 
 ```js
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile)
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile)
   .withBuild()
   .up();
 ```
@@ -110,7 +110,7 @@ const environment = await new DockerComposeEnvironment(composeFilePath, composeF
 See [environment file](https://docs.docker.com/compose/environment-variables/#using-the---env-file--option).
 
 ```js
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile)
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile)
   .withEnvironmentFile(".env.custom")
   .up();
 ```
@@ -120,7 +120,7 @@ const environment = await new DockerComposeEnvironment(composeFilePath, composeF
 See [profiles](https://docs.docker.com/compose/profiles/).
 
 ```js
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile)
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile)
   .withProfiles("profile1", "profile2")
   .up();
 ```
@@ -128,7 +128,7 @@ const environment = await new DockerComposeEnvironment(composeFilePath, composeF
 ### With no recreate
 
 ```js
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile)
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile)
   .withNoRecreate()
   .up();
 ```
@@ -144,7 +144,7 @@ services:
 ```
 
 ```js
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile)
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile)
   .withEnvironment({ "TAG": "VALUE" })
   .up();
 ```
@@ -154,7 +154,7 @@ const environment = await new DockerComposeEnvironment(composeFilePath, composeF
 See [project name](https://docs.docker.com/compose/project-name/).
 
 ```js
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile)
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile)
   .withProjectName("test")
   .up();
 ```
@@ -164,7 +164,7 @@ const environment = await new DockerComposeEnvironment(composeFilePath, composeF
 By default Testcontainers registers the compose project with Ryuk so the stack is torn down automatically when the process exits. You can disable that registration for a specific compose stack:
 
 ```js
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile)
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile)
   .withProjectName("test")
   .withAutoCleanup(false)
   .up();
@@ -177,7 +177,7 @@ This only disables automatic cleanup. Explicit calls to `.down()`, `.stop()`, or
 See [docker-compose](https://github.com/PDMLab/docker-compose/) library.
 
 ```js
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile)
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile)
   .withClientOptions({ executable: { standalone: true, executablePath: "/path/to/docker-compose" } })
   .up();
 ```
@@ -188,21 +188,21 @@ const environment = await new DockerComposeEnvironment(composeFilePath, composeF
 Testcontainers by default will not wait until the environment has downed. It will simply issue the down command and return immediately. This is to save time when running tests.
 
 ```js
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile).up();
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile).up();
 await environment.down();
 ```
 
 If you need to wait for the environment to be downed, you can provide a timeout:
 
 ```js
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile).up();
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile).up();
 await environment.down({ timeout: 10_000 }); // 10 seconds
 ```
 
 Volumes created by the environment are removed when stopped. This is configurable:
 
 ```js
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile).up();
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile).up();
 await environment.down({ removeVolumes: false });
 ```
 
@@ -211,14 +211,15 @@ await environment.down({ removeVolumes: false });
 If you have multiple docker-compose environments which share dependencies such as networks, you can stop the environment instead of downing it:
 
 ```js
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile).up();
+const environment = await new DockerComposeEnvironment(composeDirectory, composeFile).up();
 await environment.stop();
 ```
 
 ## Interacting with the containers
 
-Interact with the containers in your compose environment as you would any other Generic Container. Compose-managed container names use the `<service-name>-<index>` format.
+Look up a container by its Compose service name, optionally specifying the replica index. A container name (including a custom `container_name`) also works. If the name identifies both a container and a different service, the container name takes precedence. Pass an explicit replica index to select the service.
 
 ```js
-const container = environment.getContainer("alpine-1");
+const container = environment.getContainer("alpine");
+const secondReplica = environment.getContainer("alpine", 2);
 ```

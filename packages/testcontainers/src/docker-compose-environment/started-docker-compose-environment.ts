@@ -1,6 +1,7 @@
 import { log } from "../common";
 import { type ComposeDownOptions, type ComposeOptions, getContainerRuntimeClient } from "../container-runtime";
 import type { StartedGenericContainer } from "../generic-container/started-generic-container";
+import { composeContainerReference } from "./compose-container-reference";
 import { DownedDockerComposeEnvironment } from "./downed-docker-compose-environment";
 import { StoppedDockerComposeEnvironment } from "./stopped-docker-compose-environment";
 
@@ -23,14 +24,14 @@ export class StartedDockerComposeEnvironment implements AsyncDisposable {
     return new DownedDockerComposeEnvironment();
   }
 
-  public getContainer(containerName: string): StartedGenericContainer {
-    const container = this.startedGenericContainers[containerName];
-    if (!container) {
+  public getContainer(name: string, replica?: number): StartedGenericContainer {
+    const containerName = composeContainerReference(name, replica);
+    if (!Object.hasOwn(this.startedGenericContainers, containerName)) {
       const error = `Cannot get container "${containerName}" as it is not running`;
       log.error(error);
       throw new Error(error);
     }
-    return container;
+    return this.startedGenericContainers[containerName];
   }
 
   async [Symbol.asyncDispose]() {
