@@ -64,6 +64,8 @@ npm trusted publishing can't create a package, so a new module's first version i
 
 If a package fails to publish during a release, the workflow puts its tarball in the `unpublished-packages` artifact as well. Publish it the same way as a new module, and check its trusted publisher before the next release.
 
+Every module depends on the `testcontainers` version being released, so if `testcontainers` fails to publish, no module is published. Every tarball is in the artifact: publish `testcontainers` first, then the modules.
+
 ## First-time setup
 
 These steps move releases from an npm token to trusted publishing. They only need doing once.

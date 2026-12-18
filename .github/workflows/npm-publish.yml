@@ -71,6 +71,7 @@ jobs:
           npm run build --ws
 
       - name: Check packages
+        shell: bash
         run: |
           mkdir "$RUNNER_TEMP/unpublished"
           status=0
@@ -114,12 +115,16 @@ jobs:
         if: ${{ github.event_name == 'release' }}
         run: |
           status=0
+          core_failed=false
 
           for dir in $(cat "$RUNNER_TEMP/publish-dirs.txt"); do
-            if ! npm publish -w "$dir"; then
+            if "$core_failed" || ! npm publish -w "$dir"; then
               npm pack -w "$dir" --pack-destination "$RUNNER_TEMP/unpublished"
-              echo "::error::Failed to publish $(jq -r .name "$dir/package.json"). Its tarball is in the unpublished-packages artifact, see RELEASING.md"
+              echo "::error::$(jq -r .name "$dir/package.json") was not published. Its tarball is in the unpublished-packages artifact, see RELEASING.md"
               status=1
+              if [ "$dir" = packages/testcontainers ]; then
+                core_failed=true
+              fi
             fi
           done
 
