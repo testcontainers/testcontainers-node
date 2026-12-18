@@ -41,7 +41,10 @@ Wrong or incomplete means a rule misled you, or a mistake keeps recurring that n
 - Fix the root cause. A change that only makes a failure less likely is not a fix.
   - Arbitrary delays (`sleep`), repeating a check, or adding retries do not remove a race; they hide it.
   - For readiness problems, wait on a deterministic signal of the state you need. If no such signal exists, say so rather than shipping a mitigation as a fix.
-- Fix a lint violation rather than suppressing it with `biome-ignore`.
+- Fix a lint violation. Don't suppress it with `biome-ignore`, turn the rule off, or leave the rule out when adding rules.
+  - A violation usually means the code can be written better. Read what the rule reports and recommends (`npx biome explain <rule>`) and do that.
+  - If the rule is wrong about correct code, write the code in a form it accepts, for example by moving the call into a function with a declared return type.
+  - If that isn't possible without breaking the public API or changing behaviour, ask the user before you suppress or leave out anything. Say which rule it is, how many violations it has and why they can't be fixed.
 
 ### Dependencies
 

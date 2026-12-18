@@ -10,5 +10,6 @@ export class CredsStore extends CredentialProvider {
     if (dockerConfig.credsStore !== undefined && dockerConfig.credsStore.length > 0) {
       return dockerConfig.credsStore;
     }
+    return undefined;
   }
 }

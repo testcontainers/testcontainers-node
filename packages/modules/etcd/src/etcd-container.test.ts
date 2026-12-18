@@ -15,7 +15,7 @@ describe("EtcdContainer", { timeout: 180_000 }, () => {
 
     const key = "foo";
     const value = "bar";
-    await client.put(key).value(value);
+    await client.put(key).value(value).exec();
 
     const result = await client.get(key).string();
     expect(result).toEqual(value);
@@ -35,7 +35,7 @@ describe("EtcdContainer", { timeout: 180_000 }, () => {
     const watcher = await client.watch().key(key).create();
     const subscriber = vi.fn();
     watcher.on("put", subscriber);
-    await client.put(key).value(value);
+    await client.put(key).value(value).exec();
 
     await vi.waitFor(() => expect(subscriber).toHaveBeenCalled(), 1_000);
     await watcher.cancel();

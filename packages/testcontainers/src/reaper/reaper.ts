@@ -193,7 +193,11 @@ class DisabledReaper implements Reaper {
     public readonly containerId: string
   ) {}
 
-  addComposeProject(): void {}
+  addComposeProject(): void {
+    // Nothing is cleaned up when the reaper is disabled
+  }
 
-  addSession(): void {}
+  addSession(): void {
+    // Nothing is cleaned up when the reaper is disabled
+  }
 }

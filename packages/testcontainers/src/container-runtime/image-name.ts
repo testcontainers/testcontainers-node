@@ -93,6 +93,7 @@ export class ImageName {
     if (parts.length > 1 && ImageName.isRegistry(parts[0])) {
       return parts[0];
     }
+    return undefined;
   }
 
   private static isRegistry(string: string): boolean {

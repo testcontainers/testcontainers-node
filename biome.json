@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.7/schema.json",
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -42,14 +42,21 @@
       },
       "nursery": {
         "noFloatingPromises": "error",
+        "noMisusedPromises": "error",
+        "useAwaitThenable": "error",
+        "useExhaustiveSwitchCases": "error",
         "useNullishCoalescing": "error"
       },
       "style": {
+        "noParameterAssign": "error",
         "noUselessElse": "error",
         "useBlockStatements": "error",
-        "useReadonlyClassProperties": "error"
+        "useReadonlyClassProperties": "error",
+        "useThrowOnlyError": "error"
       },
       "suspicious": {
+        "noEmptyBlockStatements": "error",
+        "noEvolvingTypes": "error",
         "noImportCycles": "error",
         "noShadow": "error"
       }
