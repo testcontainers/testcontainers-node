@@ -70,24 +70,23 @@ export class StartedSeleniumContainer extends AbstractStartedContainer {
 export class StoppedSeleniumContainer extends AbstractStoppedContainer {}
 
 export class SeleniumRecordingContainer extends SeleniumContainer {
-  private async createNetworkIfNeeded(): Promise<StartedNetwork | undefined> {
+  private async ensureNetwork(): Promise<{ networkMode: string; internalNetwork?: StartedNetwork }> {
     if (this.networkMode) {
-      return undefined;
+      return { networkMode: this.networkMode };
     }
-    const network = await new Network().start();
-    this.withNetwork(network);
-    return network;
+    const internalNetwork = await new Network().start();
+    this.withNetwork(internalNetwork);
+    return { networkMode: internalNetwork.getName(), internalNetwork };
   }
 
   public override async start(): Promise<StartedSeleniumRecordingContainer> {
-    const internalNetwork = await this.createNetworkIfNeeded();
+    const { networkMode, internalNetwork } = await this.ensureNetwork();
     this.withNetworkAliases(SELENIUM_NETWORK_ALIAS);
 
     const startedSeleniumContainer = await super.start();
 
     const startedFfmpegContainer = await new GenericContainer(SELENIUM_VIDEO_IMAGE)
-      // biome-ignore lint/style/noNonNullAssertion: createNetworkIfNeeded guarantees a network mode is set
-      .withNetworkMode(this.networkMode!)
+      .withNetworkMode(networkMode)
       .withEnvironment({ DISPLAY_CONTAINER_NAME: SELENIUM_NETWORK_ALIAS })
       .withWaitStrategy(Wait.forLogMessage(/.*video-recording entered RUNNING state.*/))
       .start();

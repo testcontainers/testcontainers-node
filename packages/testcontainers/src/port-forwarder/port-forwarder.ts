@@ -45,131 +45,121 @@ class PortForwarder {
   }
 }
 
-// biome-ignore lint/complexity/noStaticOnlyClass: singleton holder with private static state
-export class PortForwarderInstance {
-  private static readonly USERNAME = "root";
-  private static readonly PASSWORD = "root";
+const USERNAME = "root";
+const PASSWORD = "root";
 
-  private static instance: Promise<PortForwarder>;
+let instance: Promise<PortForwarder> | undefined;
 
-  public static isRunning(): boolean {
-    return PortForwarderInstance.instance !== undefined;
+export function isPortForwarderRunning(): boolean {
+  return instance !== undefined;
+}
+
+export async function getPortForwarder(): Promise<PortForwarder> {
+  if (instance !== undefined) {
+    return instance;
   }
 
-  public static async getInstance(): Promise<PortForwarder> {
-    if (!PortForwarderInstance.instance) {
-      await withFileLock("testcontainers-node-sshd.lock", async () => {
-        const client = await getContainerRuntimeClient();
-        const reaper = await getReaper(client);
-        const sessionId = reaper.sessionId;
-        const portForwarderContainer = await PortForwarderInstance.findPortForwarderContainer(client, sessionId);
-
-        if (portForwarderContainer) {
-          PortForwarderInstance.instance = PortForwarderInstance.reuseInstance(
-            client,
-            portForwarderContainer,
-            sessionId
-          );
-        } else {
-          PortForwarderInstance.instance = PortForwarderInstance.createInstance();
-        }
-        await PortForwarderInstance.instance;
-      });
-    }
-    return PortForwarderInstance.instance;
-  }
-
-  private static async findPortForwarderContainer(
-    client: ContainerRuntimeClient,
-    sessionId: string
-  ): Promise<ContainerInfo | undefined> {
-    const containers = await client.container.list();
-
-    return containers.find(
-      (container) =>
-        container.State === "running" &&
-        container.Labels[LABEL_TESTCONTAINERS_SSHD] === "true" &&
-        container.Labels[LABEL_TESTCONTAINERS_SESSION_ID] === sessionId
-    );
-  }
-
-  private static async reuseInstance(
-    client: ContainerRuntimeClient,
-    container: Dockerode.ContainerInfo,
-    sessionId: string
-  ): Promise<PortForwarder> {
-    log.debug(`Reusing existing PortForwarder for session "${sessionId}"...`);
-
-    const host = client.info.containerRuntime.host;
-    const port = container.Ports.find((mapping) => mapping.PrivatePort === 22)?.PublicPort;
-    if (!port) {
-      throw new Error("Expected PortForwarder to map exposed port 22");
-    }
-
-    const sshClient = await PortForwarderInstance.connect(host, port, 100_000);
-
-    const containerId = container.Id;
-    const networks = Object.entries(container.NetworkSettings.Networks);
-    const networkName = networks[0][0];
-    const networkId = container.NetworkSettings.Networks[networkName].NetworkID;
-    const ipAddress = container.NetworkSettings.Networks[networkName].IPAddress;
-
-    return new PortForwarder(sshClient, containerId, networkId, ipAddress);
-  }
-
-  private static async createInstance(): Promise<PortForwarder> {
-    log.debug(`Creating new Port Forwarder...`);
-
+  return withFileLock("testcontainers-node-sshd.lock", async () => {
     const client = await getContainerRuntimeClient();
     const reaper = await getReaper(client);
+    const sessionId = reaper.sessionId;
+    const portForwarderContainer = await findPortForwarderContainer(client, sessionId);
 
-    const containerPort: PortWithOptionalBinding = process.env.TESTCONTAINERS_SSHD_PORT
-      ? { container: 22, host: Number(process.env.TESTCONTAINERS_SSHD_PORT) }
-      : 22;
+    instance = portForwarderContainer ? reuseInstance(client, portForwarderContainer, sessionId) : createInstance();
+    return instance;
+  });
+}
 
-    const container = await new GenericContainer(SSHD_IMAGE)
-      .withName(`testcontainers-port-forwarder-${reaper.sessionId}`)
-      .withExposedPorts(containerPort)
-      .withEnvironment({ PASSWORD: PortForwarderInstance.PASSWORD })
-      .withLabels({ [LABEL_TESTCONTAINERS_SSHD]: "true" })
-      .start();
+async function findPortForwarderContainer(
+  client: ContainerRuntimeClient,
+  sessionId: string
+): Promise<ContainerInfo | undefined> {
+  const containers = await client.container.list();
 
-    const host = client.info.containerRuntime.host;
-    const port = container.getMappedPort(22);
+  return containers.find(
+    (container) =>
+      container.State === "running" &&
+      container.Labels[LABEL_TESTCONTAINERS_SSHD] === "true" &&
+      container.Labels[LABEL_TESTCONTAINERS_SESSION_ID] === sessionId
+  );
+}
 
-    const sshClient = await PortForwarderInstance.connect(host, port);
+async function reuseInstance(
+  client: ContainerRuntimeClient,
+  container: Dockerode.ContainerInfo,
+  sessionId: string
+): Promise<PortForwarder> {
+  log.debug(`Reusing existing PortForwarder for session "${sessionId}"...`);
 
-    const containerId = container.getId();
-    const networkName = container.getNetworkNames()[0];
-    const networkId = container.getNetworkId(networkName);
-    const ipAddress = container.getIpAddress(networkName);
-
-    return new PortForwarder(sshClient, containerId, networkId, ipAddress);
+  const host = client.info.containerRuntime.host;
+  const port = container.Ports.find((mapping) => mapping.PrivatePort === 22)?.PublicPort;
+  if (!port) {
+    throw new Error("Expected PortForwarder to map exposed port 22");
   }
 
-  private static async connect(host: string, port: number, readyTimeout?: number): Promise<Client> {
-    log.debug(`Connecting to Port Forwarder on "${host}:${port}"...`);
-    const sock = net.connect(port, host);
-    const sshClient = new Client().on("tcp connection", (info, accept) => {
-      const stream = accept();
-      stream.pause();
-      const socket = net.connect(info.destPort, info.destIP, () => {
-        stream.pipe(socket);
-        socket.pipe(stream);
-        stream.resume();
-      });
-      socket.on("error", () => stream.close());
-      stream.on("error", () => socket.destroy());
+  const sshClient = await connect(host, port, 100_000);
+
+  const containerId = container.Id;
+  const networks = Object.entries(container.NetworkSettings.Networks);
+  const networkName = networks[0][0];
+  const networkId = container.NetworkSettings.Networks[networkName].NetworkID;
+  const ipAddress = container.NetworkSettings.Networks[networkName].IPAddress;
+
+  return new PortForwarder(sshClient, containerId, networkId, ipAddress);
+}
+
+async function createInstance(): Promise<PortForwarder> {
+  log.debug(`Creating new Port Forwarder...`);
+
+  const client = await getContainerRuntimeClient();
+  const reaper = await getReaper(client);
+
+  const containerPort: PortWithOptionalBinding = process.env.TESTCONTAINERS_SSHD_PORT
+    ? { container: 22, host: Number(process.env.TESTCONTAINERS_SSHD_PORT) }
+    : 22;
+
+  const container = await new GenericContainer(SSHD_IMAGE)
+    .withName(`testcontainers-port-forwarder-${reaper.sessionId}`)
+    .withExposedPorts(containerPort)
+    .withEnvironment({ PASSWORD })
+    .withLabels({ [LABEL_TESTCONTAINERS_SSHD]: "true" })
+    .start();
+
+  const host = client.info.containerRuntime.host;
+  const port = container.getMappedPort(22);
+
+  const sshClient = await connect(host, port);
+
+  const containerId = container.getId();
+  const networkName = container.getNetworkNames()[0];
+  const networkId = container.getNetworkId(networkName);
+  const ipAddress = container.getIpAddress(networkName);
+
+  return new PortForwarder(sshClient, containerId, networkId, ipAddress);
+}
+
+async function connect(host: string, port: number, readyTimeout?: number): Promise<Client> {
+  log.debug(`Connecting to Port Forwarder on "${host}:${port}"...`);
+  const sock = net.connect(port, host);
+  const sshClient = new Client().on("tcp connection", (info, accept) => {
+    const stream = accept();
+    stream.pause();
+    const socket = net.connect(info.destPort, info.destIP, () => {
+      stream.pipe(socket);
+      socket.pipe(stream);
+      stream.resume();
     });
-    sshClient.connect({
-      sock,
-      username: PortForwarderInstance.USERNAME,
-      password: PortForwarderInstance.PASSWORD,
-      readyTimeout,
-    });
-    await once(sshClient, "ready");
-    sock.unref();
-    log.debug(`Connected to Port Forwarder on "${host}:${port}"`);
-    return sshClient;
-  }
+    socket.on("error", () => stream.close());
+    stream.on("error", () => socket.destroy());
+  });
+  sshClient.connect({
+    sock,
+    username: USERNAME,
+    password: PASSWORD,
+    readyTimeout,
+  });
+  await once(sshClient, "ready");
+  sock.unref();
+  log.debug(`Connected to Port Forwarder on "${host}:${port}"`);
+  return sshClient;
 }

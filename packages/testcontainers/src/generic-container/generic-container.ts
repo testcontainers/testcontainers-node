@@ -6,7 +6,7 @@ import { type ContainerRuntimeClient, getContainerRuntimeClient, ImageName } fro
 import { CONTAINER_STATUSES } from "../container-runtime/clients/container/types";
 import type { StartedNetwork } from "../network/network";
 // biome-ignore lint/suspicious/noImportCycles: Ryuk and sshd run as GenericContainers; only dereferenced at runtime
-import { PortForwarderInstance, SSHD_IMAGE } from "../port-forwarder/port-forwarder";
+import { getPortForwarder, isPortForwarderRunning, SSHD_IMAGE } from "../port-forwarder/port-forwarder";
 // biome-ignore lint/suspicious/noImportCycles: Ryuk and sshd run as GenericContainers; only dereferenced at runtime
 import { getReaper, getReaperImage } from "../reaper/reaper";
 import type { StartedTestContainer, TestContainer } from "../test-container";
@@ -108,8 +108,8 @@ export class GenericContainer implements TestContainer {
       await this.beforeContainerCreated();
     }
 
-    if (!this.isHelperContainer() && PortForwarderInstance.isRunning()) {
-      const portForwarder = await PortForwarderInstance.getInstance();
+    if (!this.isHelperContainer() && isPortForwarderRunning()) {
+      const portForwarder = await getPortForwarder();
       this.hostConfig.ExtraHosts = [
         ...(this.hostConfig.ExtraHosts ?? []),
         `host.testcontainers.internal:${portForwarder.getIpAddress()}`,
@@ -248,7 +248,7 @@ export class GenericContainer implements TestContainer {
   }
 
   private async connectContainerToNetworks(client: ContainerRuntimeClient, container: Container): Promise<void> {
-    if (!this.isHelperContainer() && PortForwarderInstance.isRunning()) {
+    if (!this.isHelperContainer() && isPortForwarderRunning()) {
       await this.connectContainerToPortForwarder(client, container);
     }
 
@@ -259,7 +259,7 @@ export class GenericContainer implements TestContainer {
   }
 
   private async connectContainerToPortForwarder(client: ContainerRuntimeClient, container: Container) {
-    const portForwarder = await PortForwarderInstance.getInstance();
+    const portForwarder = await getPortForwarder();
     const portForwarderNetworkId = portForwarder.getNetworkId();
     const excludedNetworks = [portForwarderNetworkId, "none", "host"];
 
