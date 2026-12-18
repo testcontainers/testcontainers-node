@@ -50,6 +50,13 @@ jobs:
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Check packages are on npm
+        run: |
+          for dir in packages/testcontainers packages/modules/*; do
+            name=$(jq -r .name "$dir/package.json")
+            npm view "$name" name || { echo "::error::Could not find $name on npm, see RELEASING.md"; exit 1; }
+          done
+
       - name: Update versions
         env:
           TAG: ${{ steps.version.outputs.tag }}
@@ -70,39 +77,6 @@ jobs:
           npm ci
           npm run build --ws
 
-      - name: Check packages
-        shell: bash
-        run: |
-          mkdir "$RUNNER_TEMP/unpublished"
-          status=0
-
-          for dir in packages/testcontainers packages/modules/*; do
-            name=$(jq -r .name "$dir/package.json")
-            echo "::group::$name"
-
-            if ! npm view "$name" name > /dev/null 2> "$RUNNER_TEMP/npm-view.log"; then
-              if ! grep -q E404 "$RUNNER_TEMP/npm-view.log"; then
-                cat "$RUNNER_TEMP/npm-view.log"
-                exit 1
-              fi
-              npm pack -w "$dir" --pack-destination "$RUNNER_TEMP/unpublished"
-              echo "::endgroup::"
-              echo "::warning::$name is not on npm yet. Its tarball is in the unpublished-packages artifact, see RELEASING.md"
-              continue
-            fi
-
-            npm publish -w "$dir" --dry-run --loglevel verbose 2>&1 | tee "$RUNNER_TEMP/npm-publish.log"
-            echo "::endgroup::"
-            if grep -q "oidc Successfully retrieved and set token" "$RUNNER_TEMP/npm-publish.log"; then
-              echo "$dir" >> "$RUNNER_TEMP/publish-dirs.txt"
-            else
-              echo "::error::$name has no trusted publisher for this workflow, see RELEASING.md"
-              status=1
-            fi
-          done
-
-          exit "$status"
-
       - name: Git commit
         if: ${{ github.event_name == 'release' }}
         run: git commit -am "${{ steps.version.outputs.tag }}"
@@ -111,29 +85,10 @@ jobs:
         if: ${{ github.event_name == 'release' }}
         run: git push
 
+      - name: Dry run publish
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: npm publish --ws --dry-run
+
       - name: Publish packages to NPM
         if: ${{ github.event_name == 'release' }}
-        run: |
-          status=0
-          core_failed=false
-
-          for dir in $(cat "$RUNNER_TEMP/publish-dirs.txt"); do
-            if "$core_failed" || ! npm publish -w "$dir"; then
-              npm pack -w "$dir" --pack-destination "$RUNNER_TEMP/unpublished"
-              echo "::error::$(jq -r .name "$dir/package.json") was not published. Its tarball is in the unpublished-packages artifact, see RELEASING.md"
-              status=1
-              if [ "$dir" = packages/testcontainers ]; then
-                core_failed=true
-              fi
-            fi
-          done
-
-          exit "$status"
-
-      - name: Upload unpublished packages
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: unpublished-packages
-          path: ${{ runner.temp }}/unpublished/*.tgz
-          if-no-files-found: ignore
+        run: npm publish --ws
