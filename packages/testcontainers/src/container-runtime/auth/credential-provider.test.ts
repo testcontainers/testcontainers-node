@@ -1,6 +1,6 @@
 import type { ChildProcess } from "node:child_process";
 import EventEmitter from "node:events";
-import { Readable, Writable } from "node:stream";
+import { PassThrough, Readable, Writable } from "node:stream";
 import { CredentialProvider } from "./credential-provider";
 import type { ContainerRuntimeConfig } from "./types";
 
@@ -132,7 +132,7 @@ function mockSpawnEmitsError(message: string) {
   const sink = new EventEmitter() as ChildProcess;
 
   sink.kill = () => true;
-  sink.stdout = new Readable({ read() {} });
+  sink.stdout = new PassThrough();
   sink.stdin = new Writable({
     write(_chunk, _enc, cb) {
       sink.emit("error", new Error(message));

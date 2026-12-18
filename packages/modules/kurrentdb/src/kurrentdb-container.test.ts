@@ -38,7 +38,7 @@ describe.each(IMAGES)("KurrentDbContainer (%s)", { concurrent: false, timeout: 2
     await client.dispose();
 
     async function consumeSteamingRead(read: AsyncIterableIterator<unknown>): Promise<unknown[]> {
-      const events = [];
+      const events: unknown[] = [];
       for await (const event of read) {
         events.push(event);
       }
@@ -93,6 +93,7 @@ describe.each(IMAGES)("KurrentDbContainer (%s)", { concurrent: false, timeout: 2
       for await (const event of subscription) {
         return event;
       }
+      return undefined;
     }
     // }
   });

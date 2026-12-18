@@ -63,7 +63,7 @@ export class MongoDBContainer extends GenericContainer {
   }
 
   private buildMongoEvalCommand(command: string) {
-    const args = [];
+    const args: string[] = [];
     if (this.isV5OrLater()) {
       args.push("mongosh");
     } else {

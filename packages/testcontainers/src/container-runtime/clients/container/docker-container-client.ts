@@ -37,19 +37,8 @@ export class DockerContainerClient implements ContainerClient {
     opts: { status?: ContainerStatus[] } | undefined = undefined
   ): Promise<Container | undefined> {
     try {
-      const filters: { [key: string]: string[] } = {
-        label: [`${labelName}=${labelValue}`],
-      };
-
-      if (opts?.status) {
-        filters.status = opts.status;
-      }
-
       log.debug(`Fetching container by label "${labelName}=${labelValue}"...`);
-      const containers = await this.dockerode.listContainers({
-        limit: 1,
-        filters,
-      });
+      const containers = await this.listByLabel(labelName, labelValue, opts?.status);
       if (containers.length === 0) {
         log.debug(`No container found with label "${labelName}=${labelValue}"`);
         return undefined;
@@ -60,6 +49,18 @@ export class DockerContainerClient implements ContainerClient {
       log.error(`Failed to fetch container by label "${labelName}=${labelValue}": ${err}`);
       throw err;
     }
+  }
+
+  private listByLabel(labelName: string, labelValue: string, status?: ContainerStatus[]): Promise<ContainerInfo[]> {
+    const filters: { [key: string]: string[] } = {
+      label: [`${labelName}=${labelValue}`],
+    };
+
+    if (status) {
+      filters.status = status;
+    }
+
+    return this.dockerode.listContainers({ limit: 1, filters });
   }
 
   async fetchArchive(container: Container, path: string): Promise<NodeJS.ReadableStream> {
@@ -335,13 +336,13 @@ export class DockerContainerClient implements ContainerClient {
 
   async events(container: Container, eventNames: string[]): Promise<Readable> {
     log.debug(`Fetching event stream...`, { containerId: container.id });
-    const stream = (await this.dockerode.getEvents({
+    const stream = await (this.dockerode.getEvents({
       filters: {
         type: ["container"],
         container: [container.id],
         event: eventNames,
       },
-    })) as Readable;
+    }) as Promise<Readable>);
     log.debug(`Fetched event stream...`, { containerId: container.id });
     return stream;
   }

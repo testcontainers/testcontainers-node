@@ -13,6 +13,7 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "noImplicitOverride": true,
+    "noImplicitReturns": true,
     "composite": true
   }
 }
