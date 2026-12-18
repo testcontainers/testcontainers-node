@@ -49,7 +49,6 @@ jobs:
 
       - name: Update versions
         env:
-          TAG: ${{ steps.version.outputs.tag }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           npm version "$VERSION" --ws --allow-same-version --no-git-tag-version
@@ -59,8 +58,6 @@ jobs:
           done
 
           npm install --package-lock-only --ignore-scripts
-
-          sed -i -E "s/(sonar.projectVersion)=.+/\1=$TAG/" sonar-project.properties
 
       - name: Build packages
         run: |
