@@ -10,13 +10,13 @@ runs:
   using: "composite"
   steps:
     - name: Install NodeJS ${{ inputs.node-version }}
-      uses: actions/setup-node@v6
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: ${{ inputs.node-version }}
         package-manager-cache: false
 
     - name: Restore dependencies cache
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       id: npm-cache
       with:
         path: |
@@ -32,7 +32,7 @@ runs:
 
     - name: Save dependencies cache
       if: steps.npm-cache.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           node_modules
