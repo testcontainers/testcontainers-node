@@ -9,13 +9,8 @@ const mockLogger = vi.mocked(log);
 const mockContainerExec = vi.fn();
 vi.mock("../../container-runtime", () => {
   return {
-    // biome-ignore lint/complexity/useArrowFunction: must be constructable, the test calls `new ContainerRuntimeClient()`
-    ContainerRuntimeClient: function () {
-      return {
-        container: {
-          exec: () => mockContainerExec(),
-        },
-      };
+    ContainerRuntimeClient: class {
+      container = { exec: () => mockContainerExec() };
     },
   };
 });
