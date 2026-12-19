@@ -29,7 +29,7 @@ See [LICENSE](https://raw.githubusercontent.com/testcontainers/testcontainers-no
 
 Copyright (c) 2018 - 2025 Cristian Greco and other authors.
 
-See [contributors](https://github.com/testcontainers/testcontainers-node/graphs/contributors/) for contributors.
+Created and maintained by [@cristianrgreco](https://github.com/cristianrgreco). See [contributors](https://github.com/testcontainers/testcontainers-node/graphs/contributors/) for contributors.
 
 ---
 

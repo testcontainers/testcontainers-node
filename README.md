@@ -5,10 +5,13 @@
 [![Test](https://github.com/testcontainers/testcontainers-node/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/testcontainers/testcontainers-node/actions/workflows/checks.yml)
 [![npm version](https://badge.fury.io/js/testcontainers.svg)](https://www.npmjs.com/package/testcontainers)
 [![npm version](https://img.shields.io/npm/dm/testcontainers.svg)](https://www.npmjs.com/package/testcontainers)
+[![Follow @cristianrgreco](https://img.shields.io/badge/Follow-%40cristianrgreco-white?style=social&logo=github)](https://github.com/cristianrgreco)
 
 ![Testcontainers Banner](https://github.com/testcontainers/testcontainers-node/raw/main/docs/site/logo.png)
 
 ## [📖 Documentation](https://node.testcontainers.org/)
+
+If Testcontainers is useful to you, consider giving [the repo](https://github.com/testcontainers/testcontainers-node) a ⭐. It helps others find it.
 
 ## License
 
@@ -22,7 +25,7 @@ Copyright (c) 2018 - 2025 Cristian Greco and other authors.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute to this repo.
 
-See [contributors](https://github.com/testcontainers/testcontainers-node/graphs/contributors/) for all contributors.
+Created and maintained by [@cristianrgreco](https://github.com/cristianrgreco). See [contributors](https://github.com/testcontainers/testcontainers-node/graphs/contributors/) for all contributors.
 
 ---
 
