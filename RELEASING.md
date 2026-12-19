@@ -6,27 +6,31 @@ That runs the `Node.js Package` workflow (`.github/workflows/npm-publish.yml`), 
 
 ## Releasing a new module
 
-npm only lets you add a trusted publisher to a package that already exists, so publish a new module's first version by hand. Do it in the 2 days before the release, because npm deletes a trusted publisher that hasn't published anything within 2 days.
+npm only lets you add a trusted publisher to a package that already exists, so create the package with an empty placeholder version first. The release then builds and publishes the real module. Do this just before the release: until then the placeholder is what people install, and npm deletes a trusted publisher that hasn't published anything within 2 days.
 
-From an up-to-date `main`:
+1. Publish the placeholder:
 
-```bash
-npm ci
-npm run build -w packages/testcontainers -w packages/modules/<module>
-npm login
-npm publish -w packages/modules/<module>
-npx npm@latest trust github @testcontainers/<module> --file npm-publish.yml --repo testcontainers/testcontainers-node --allow-publish --yes
-```
+   ```bash
+   npm login
+   cd "$(mktemp -d)"
+   echo '{"name":"@testcontainers/<module>","version":"0.0.0","description":"Placeholder"}' > package.json
+   npm publish --access public
+   ```
 
-Then release as usual. The release publishes the module at the same version as every other package.
+2. Wait until `npm view @testcontainers/<module> version` prints `0.0.0`, which can take a few minutes. Then deprecate the placeholder and add the trusted publisher:
 
-If a module isn't on npm yet, the release stops before anything is pushed or published. Run the commands above, then re-run the job.
+   ```bash
+   npm deprecate @testcontainers/<module>@0.0.0 "Placeholder, install a newer version"
+   npx npm@latest trust github @testcontainers/<module> --file npm-publish.yml --repo testcontainers/testcontainers-node --allow-publish --yes
+   ```
+
+3. Release as usual. The module is published at the same version as every other package.
+
+If a module isn't on npm yet, the release stops before anything is pushed or published. Follow steps 1 and 2, then re-run the job.
 
 ## If a release fails while publishing
 
-The workflow stops at the first package that fails to publish, and the job can't be re-run because the version commit is already on `main`. From an up-to-date `main`, run `npm ci`, `npm run build --ws` and `npm login`, then `npm publish -w <package directory>` for that package and each one after it.
-
-If the failure was a missing trusted publisher, add it in the 2 days before the next release.
+The workflow stops at the first package that fails to publish, so that package and the ones after it are missing the new version. The job can't be re-run, because the version commit is already on `main`. Fix the cause, then publish a new patch release.
 
 ## First-time setup
 
