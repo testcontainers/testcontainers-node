@@ -1,7 +1,7 @@
 {
   "name": "testcontainers",
   "version": "12.2.3",
-  "author": "Cristian Greco",
+  "author": "Cristian Greco (https://github.com/cristianrgreco)",
   "license": "MIT",
   "keywords": [
     "testcontainers",

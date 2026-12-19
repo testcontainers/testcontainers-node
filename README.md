@@ -22,7 +22,7 @@ Copyright (c) 2018 - 2025 Cristian Greco and other authors.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute to this repo.
 
-See [contributors](https://github.com/testcontainers/testcontainers-node/graphs/contributors/) for all contributors.
+Created and maintained by [@cristianrgreco](https://github.com/cristianrgreco). See [contributors](https://github.com/testcontainers/testcontainers-node/graphs/contributors/) for all contributors.
 
 ---
 
