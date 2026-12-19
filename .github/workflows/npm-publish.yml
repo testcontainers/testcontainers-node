@@ -15,6 +15,9 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,6 +49,13 @@ jobs:
           VERSION="${TAG#v}"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Check packages are on npm
+        run: |
+          for dir in packages/testcontainers packages/modules/*; do
+            name=$(jq -r .name "$dir/package.json")
+            npm view "$name" name || { echo "::error::Could not find $name on npm, see RELEASING.md"; exit 1; }
+          done
 
       - name: Update versions
         env:
@@ -82,5 +92,3 @@ jobs:
       - name: Publish packages to NPM
         if: ${{ github.event_name == 'release' }}
         run: npm publish --ws
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.npm_token }}
