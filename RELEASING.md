@@ -48,3 +48,11 @@ These steps move releases from an npm token to trusted publishing. They only nee
 2. If any package failed, run its command again.
 3. Publish the draft release.
 4. Once the release run passes, delete the `NPM_TOKEN` repository secret and the token on npmjs.com.
+5. Stop npm tokens from publishing any package. The workflow still publishes without 2FA, and a maintainer can still publish with it. npm may ask for 2FA for each package.
+
+   ```bash
+   for name in $(jq -r .name packages/testcontainers/package.json packages/modules/*/package.json); do
+     npm access set mfa=publish "$name" || echo "FAILED $name"
+     sleep 2
+   done
+   ```
