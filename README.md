@@ -5,6 +5,8 @@
 [![Test](https://github.com/testcontainers/testcontainers-node/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/testcontainers/testcontainers-node/actions/workflows/checks.yml)
 [![npm version](https://badge.fury.io/js/testcontainers.svg)](https://www.npmjs.com/package/testcontainers)
 [![npm version](https://img.shields.io/npm/dm/testcontainers.svg)](https://www.npmjs.com/package/testcontainers)
+[![Star on GitHub](https://img.shields.io/github/stars/testcontainers/testcontainers-node?style=social&label=Star)](https://github.com/testcontainers/testcontainers-node)
+[![Follow @cristianrgreco](https://img.shields.io/badge/Follow-%40cristianrgreco-white?style=social&logo=github)](https://github.com/cristianrgreco)
 
 ![Testcontainers Banner](https://github.com/testcontainers/testcontainers-node/raw/main/docs/site/logo.png)
 
