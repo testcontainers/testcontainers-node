@@ -1,6 +1,8 @@
+import path from "node:path";
 import { AbstractStartedContainer, GenericContainer, log, type StartedTestContainer, Wait } from "testcontainers";
 
 const POSTGRES_PORT = 5432;
+const POSTGRES_INITDB_PATH = "/docker-entrypoint-initdb.d";
 const POSTGRES_SSL_PATH = "/tmp/testcontainers-node/postgres";
 const POSTGRES_SSL_CA_CERT_PATH = `${POSTGRES_SSL_PATH}/ca_cert.pem`;
 const POSTGRES_SSL_CERT_PATH = `${POSTGRES_SSL_PATH}/server.crt`;
@@ -36,6 +38,7 @@ export class PostgreSqlContainer extends GenericContainer {
   private username = "test";
   private password = "test";
   private sslConfig?: PostgreSqlSslConfig;
+  private initScriptCount = 0;
 
   constructor(image: string) {
     super(image);
@@ -57,6 +60,35 @@ export class PostgreSqlContainer extends GenericContainer {
   public withPassword(password: string): this {
     this.password = password;
     return this;
+  }
+
+  public withInitScripts(...paths: string[]): this {
+    if (paths.length === 0) {
+      return this;
+    }
+
+    const entries = paths.map((scriptPath) => {
+      const trimmed = scriptPath.trim();
+      if (!trimmed) {
+        throw new Error("Init script path should not be empty.");
+      }
+      const basename = path.basename(trimmed);
+      if (!basename || basename === "." || basename === "..") {
+        throw new Error(`Init script path must point to a file: ${scriptPath}`);
+      }
+      return { source: scriptPath, basename };
+    });
+
+    const filesToCopy = entries.map(({ source, basename }) => {
+      const prefix = String(this.initScriptCount++).padStart(3, "0");
+      return {
+        source,
+        target: `${POSTGRES_INITDB_PATH}/${prefix}-${basename}`,
+        mode: 0o755,
+      };
+    });
+
+    return this.withCopyFilesToContainer(filesToCopy);
   }
 
   public withSSL(certFile: string, keyFile: string, caCertFile?: string): this {
