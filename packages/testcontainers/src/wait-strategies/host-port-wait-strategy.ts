@@ -1,6 +1,7 @@
 import type Dockerode from "dockerode";
 import { IntervalRetry, log } from "../common";
 import { getContainerRuntimeClient } from "../container-runtime";
+import { StartupTimeoutError } from "../errors";
 import type { BoundPorts } from "../utils/bound-ports";
 import { HostPortCheck, InternalPortCheck, type PortCheck } from "./utils/port-check";
 import { AbstractWaitStrategy } from "./wait-strategy";
@@ -66,7 +67,11 @@ export class HostPortWaitStrategy extends AbstractWaitStrategy {
       () => {
         const message = `Port ${port} not bound after ${this.startupTimeoutMs}ms`;
         log.error(message, { containerId: container.id });
-        throw new Error(message);
+        throw new StartupTimeoutError(message, {
+          strategy: "HostPortWaitStrategy",
+          timeout: this.startupTimeoutMs,
+          containerId: container.id,
+        });
       },
       this.startupTimeoutMs
     );

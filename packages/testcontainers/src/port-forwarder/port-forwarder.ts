@@ -5,6 +5,7 @@ import type { ContainerInfo } from "dockerode";
 import { Client } from "ssh2";
 import { log, withFileLock } from "../common";
 import { type ContainerRuntimeClient, getContainerRuntimeClient, ImageName } from "../container-runtime";
+import { PortBindingError } from "../errors";
 // biome-ignore lint/suspicious/noImportCycles: Ryuk and sshd run as GenericContainers; only dereferenced at runtime
 import { GenericContainer } from "../generic-container/generic-container";
 // biome-ignore lint/suspicious/noImportCycles: Ryuk and sshd run as GenericContainers; only dereferenced at runtime
@@ -103,7 +104,7 @@ export class PortForwarderInstance {
     const host = client.info.containerRuntime.host;
     const port = container.Ports.find((mapping) => mapping.PrivatePort === 22)?.PublicPort;
     if (!port) {
-      throw new Error("Expected PortForwarder to map exposed port 22");
+      throw new PortBindingError("Expected PortForwarder to map exposed port 22", { port: 22 });
     }
 
     const sshClient = await PortForwarderInstance.connect(host, port, 100_000);

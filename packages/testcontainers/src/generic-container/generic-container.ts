@@ -4,6 +4,7 @@ import type { Container, ContainerCreateOptions, ContainerInspectInfo, HostConfi
 import { containerLog, hash, log, toNanos } from "../common";
 import { type ContainerRuntimeClient, getContainerRuntimeClient, ImageName } from "../container-runtime";
 import { CONTAINER_STATUSES } from "../container-runtime/clients/container/types";
+import { ContainerFetchError } from "../errors";
 import type { StartedNetwork } from "../network/network";
 // biome-ignore lint/suspicious/noImportCycles: Ryuk and sshd run as GenericContainers; only dereferenced at runtime
 import { PortForwarderInstance, SSHD_IMAGE } from "../port-forwarder/port-forwarder";
@@ -95,7 +96,12 @@ export class GenericContainer implements TestContainer {
     const client = await getContainerRuntimeClient();
     if (shouldPull === "never") {
       if (!(await client.image.exists(this.imageName))) {
-        throw new Error(`Image "${this.imageName.string}" does not exist locally and pull policy is "never"`);
+        throw new ContainerFetchError(
+          `Image "${this.imageName.string}" does not exist locally and pull policy is "never"`,
+          {
+            imageName: this.imageName.string,
+          }
+        );
       }
     } else {
       await client.image.pull(this.imageName, {

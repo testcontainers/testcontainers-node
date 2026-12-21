@@ -1,3 +1,5 @@
+import { PortBindingError } from "../errors";
+
 export type PortWithBinding = {
   container: number;
   host: number;
@@ -17,7 +19,7 @@ export const getContainerPort = (port: PortWithOptionalBinding): number => {
     if (match) {
       return parseInt(match[1], 10);
     }
-    throw new Error(`Invalid port format: ${port}`);
+    throw new PortBindingError(`Invalid port format: ${port}`, { port });
   }
   return port.container;
 };

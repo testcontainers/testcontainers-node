@@ -1,6 +1,7 @@
 import byline from "byline";
 import type Dockerode from "dockerode";
 import { log, pullLog } from "../../common";
+import { ContainerFetchError } from "../../errors";
 import { getAuthConfig } from "../auth/get-auth-config";
 import type { ImageName } from "../image-name";
 import { imageExists } from "./image-exists";
@@ -34,6 +35,10 @@ export const pullImage = async (
     });
   } catch (err) {
     log.error(`Failed to pull image "${options.imageName.string}": ${err}`);
-    throw err;
+    const message = err instanceof Error ? err.message : String(err);
+    throw new ContainerFetchError(`Failed to pull image "${options.imageName.string}": ${message}`, {
+      imageName: options.imageName.string,
+      cause: err,
+    });
   }
 };

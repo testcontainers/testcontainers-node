@@ -1,5 +1,6 @@
 import Dockerode, { type DockerOptions } from "dockerode";
 import { isDefined, isEmptyString, log } from "../../common";
+import { ContainerRuntimeError } from "../../errors";
 import { LIB_VERSION } from "../../version";
 import { ConfigurationStrategy } from "../strategies/configuration-strategy";
 import { NpipeSocketStrategy } from "../strategies/npipe-socket-strategy";
@@ -46,6 +47,7 @@ export async function getContainerRuntimeClient(): Promise<ContainerRuntimeClien
     new NpipeSocketStrategy(),
   ];
 
+  let lastError: unknown;
   for (const strategy of strategies) {
     try {
       log.debug(`Checking container runtime strategy "${strategy.getName()}"...`);
@@ -56,13 +58,14 @@ export async function getContainerRuntimeClient(): Promise<ContainerRuntimeClien
         return client;
       }
     } catch (err) {
+      lastError = err;
       log.debug(`Container runtime strategy "${strategy.getName()}" does not work: "${err}"`);
       if (err !== null && typeof err === "object" && "stack" in err && typeof err.stack === "string") {
         log.debug(err.stack);
       }
     }
   }
-  throw new Error("Could not find a working container runtime strategy");
+  throw new ContainerRuntimeError("Could not find a working container runtime strategy", { cause: lastError });
 }
 
 async function initStrategy(strategy: ContainerRuntimeClientStrategy): Promise<ContainerRuntimeClient | undefined> {

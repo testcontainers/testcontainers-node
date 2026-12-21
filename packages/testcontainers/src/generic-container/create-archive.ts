@@ -4,6 +4,7 @@ import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import tarFs from "tar-fs";
 import tar from "tar-stream";
+import { TestcontainersError } from "../errors";
 import type { ContentToCopy, DirectoryToCopy, FileToCopy } from "../types";
 
 type ArchiveSources = {
@@ -84,7 +85,7 @@ function defaultMode(header: tarFs.Headers): number {
 function toFileEntryName(target: string): string {
   const name = toEntryName(target);
   if (name === "" || name.endsWith("/")) {
-    throw new Error(`Target "${target}" must be a file path`);
+    throw new TestcontainersError(`Target "${target}" must be a file path`);
   }
   return name;
 }

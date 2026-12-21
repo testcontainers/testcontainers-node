@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { log } from "../../common";
+import { ContainerRuntimeError } from "../../errors";
 import type { RegistryAuthLocator } from "./registry-auth-locator";
 import type {
   AuthConfig,
@@ -45,7 +46,7 @@ export abstract class CredentialProvider implements RegistryAuthLocator {
       sink.on("error", (err) => {
         log.error(`Error from Docker credential provider: ${err}`);
         sink.kill("SIGKILL");
-        reject(new Error(`Error from Docker credential provider: ${err}`));
+        reject(new ContainerRuntimeError(`Error from Docker credential provider: ${err}`, { cause: err }));
       });
 
       sink.on("close", (code) => {
@@ -63,9 +64,11 @@ export abstract class CredentialProvider implements RegistryAuthLocator {
               : this.parseUsernamePasswordConfig(registry, credentialProviderResponse);
 
           return resolve(authConfig);
-        } catch (_e) {
+        } catch (err) {
           log.error(`Unexpected response from Docker credential provider GET command: "${response}"`);
-          return reject(new Error("Unexpected response from Docker credential provider GET command"));
+          return reject(
+            new ContainerRuntimeError("Unexpected response from Docker credential provider GET command", { cause: err })
+          );
         }
       });
 

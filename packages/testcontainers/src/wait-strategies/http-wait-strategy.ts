@@ -2,7 +2,8 @@ import { text } from "node:stream/consumers";
 import type Dockerode from "dockerode";
 import { Agent, request } from "undici";
 import { IntervalRetry, log } from "../common";
-import { getContainerRuntimeClient } from "../container-runtime";
+import { type ContainerRuntimeClient, getContainerRuntimeClient } from "../container-runtime";
+import { ContainerExitedError, StartupTimeoutError } from "../errors";
 import type { BoundPorts } from "../utils/bound-ports";
 import { undiciResponseToFetchResponse } from "./utils/undici-response-parser";
 import { AbstractWaitStrategy } from "./wait-strategy";
@@ -76,8 +77,9 @@ export class HttpWaitStrategy extends AbstractWaitStrategy {
   public async waitUntilReady(container: Dockerode.Container, boundPorts: BoundPorts): Promise<void> {
     log.debug(`Waiting for HTTP...`, { containerId: container.id });
 
-    const exitStatus = "exited";
     let containerExited = false;
+    let exitCode: number | undefined;
+    let lastError: unknown;
     const client = await getContainerRuntimeClient();
     const { abortOnContainerExit } = this.options;
     // Scoped per invocation: one strategy instance can drive concurrent waits, so a shared
@@ -88,35 +90,25 @@ export class HttpWaitStrategy extends AbstractWaitStrategy {
       await new IntervalRetry<Response | undefined, Error>(this.readTimeoutMs).retryUntil(
         async () => {
           try {
-            const url = `${this.protocol}://${client.info.containerRuntime.host}:${boundPorts.getBinding(this.port)}${
-              this.path
-            }`;
-
-            if (abortOnContainerExit) {
-              const containerStatus = (await client.container.inspect(container)).State.Status;
-
-              if (containerStatus === exitStatus) {
-                containerExited = true;
-                return;
-              }
-            }
-
-            return await this.sendRequest(url, agent);
-          } catch {
+            const probe = await this.probeEndpoint(container, boundPorts, client, agent, abortOnContainerExit);
+            containerExited = probe.containerExited;
+            exitCode = probe.exitCode;
+            return probe.response;
+          } catch (err) {
+            lastError = err;
             return undefined;
           }
         },
-        async (response) => {
-          if (abortOnContainerExit && containerExited) {
-            return true;
-          }
-
-          return this.matchesPredicates(response);
-        },
+        async (response) => (abortOnContainerExit && containerExited ? true : this.matchesPredicates(response)),
         () => {
           const message = `URL ${this.path} not accessible after ${this.startupTimeoutMs}ms`;
           log.error(message, { containerId: container.id });
-          throw new Error(message);
+          throw new StartupTimeoutError(message, {
+            strategy: "HttpWaitStrategy",
+            timeout: this.startupTimeoutMs,
+            containerId: container.id,
+            cause: lastError,
+          });
         },
         this.startupTimeoutMs
       );
@@ -127,10 +119,29 @@ export class HttpWaitStrategy extends AbstractWaitStrategy {
     }
 
     if (abortOnContainerExit && containerExited) {
-      return this.handleContainerExit(container);
+      return this.handleContainerExit(container, exitCode);
     }
 
     log.debug(`HTTP wait strategy complete`, { containerId: container.id });
+  }
+
+  private async probeEndpoint(
+    container: Dockerode.Container,
+    boundPorts: BoundPorts,
+    client: ContainerRuntimeClient,
+    agent: Agent | undefined,
+    abortOnContainerExit?: boolean
+  ): Promise<{ containerExited: boolean; exitCode?: number; response?: Response }> {
+    if (abortOnContainerExit) {
+      const containerState = (await client.container.inspect(container)).State;
+
+      if (containerState.Status === "exited") {
+        return { containerExited: true, exitCode: containerState.ExitCode };
+      }
+    }
+
+    const url = `${this.protocol}://${client.info.containerRuntime.host}:${boundPorts.getBinding(this.port)}${this.path}`;
+    return { containerExited: false, response: await this.sendRequest(url, agent) };
   }
 
   private async sendRequest(url: string, agent: Agent | undefined): Promise<Response> {
@@ -160,22 +171,23 @@ export class HttpWaitStrategy extends AbstractWaitStrategy {
     return true;
   }
 
-  private async handleContainerExit(container: Dockerode.Container) {
+  private async handleContainerExit(container: Dockerode.Container, exitCode?: number) {
     const tail = 50;
     const client = await getContainerRuntimeClient();
-    let message: string;
 
     try {
-      const lastLogs = await text(await client.container.logs(container, { tail }));
-
-      message = `Container exited during HTTP healthCheck, last ${tail} logs: ${lastLogs.trim()}`;
-    } catch (_err) {
-      message = "Container exited during HTTP healthCheck, failed to get last logs";
+      const lastLogs = (await text(await client.container.logs(container, { tail }))).trim();
+      const message = `Container exited during HTTP healthCheck, last ${tail} logs: ${lastLogs}`;
+      log.error(message, { containerId: container.id });
+      throw new ContainerExitedError(message, { containerId: container.id, exitCode, logs: lastLogs });
+    } catch (err) {
+      if (err instanceof ContainerExitedError) {
+        throw err;
+      }
+      const message = "Container exited during HTTP healthCheck, failed to get last logs";
+      log.error(message, { containerId: container.id });
+      throw new ContainerExitedError(message, { containerId: container.id, exitCode, cause: err });
     }
-
-    log.error(message, { containerId: container.id });
-
-    throw new Error(message);
   }
 
   private createInsecureAgent(): Agent | undefined {

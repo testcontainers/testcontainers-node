@@ -2,6 +2,7 @@ import byline from "byline";
 import type Dockerode from "dockerode";
 import { log } from "../common";
 import { getContainerRuntimeClient } from "../container-runtime";
+import { ContainerExitedError, StartupTimeoutError } from "../errors";
 import type { BoundPorts } from "../utils/bound-ports";
 import { AbstractWaitStrategy } from "./wait-strategy";
 
@@ -27,7 +28,13 @@ export class LogWaitStrategy extends AbstractWaitStrategy {
       const timeout = setTimeout(() => {
         const message = `Log message "${this.message}" not received after ${this.startupTimeoutMs}ms`;
         log.error(message, { containerId: container.id });
-        reject(new Error(message));
+        reject(
+          new StartupTimeoutError(message, {
+            strategy: "LogWaitStrategy",
+            timeout: this.startupTimeoutMs,
+            containerId: container.id,
+          })
+        );
       }, this.startupTimeoutMs);
 
       const comparisonFn: (line: string) => boolean = (line: string) => {
@@ -60,7 +67,7 @@ export class LogWaitStrategy extends AbstractWaitStrategy {
           clearTimeout(timeout);
           const message = `Log stream ended and message "${this.message}" was not received`;
           log.error(message, { containerId: container.id });
-          reject(new Error(message));
+          reject(new ContainerExitedError(message, { containerId: container.id }));
         });
     });
   }

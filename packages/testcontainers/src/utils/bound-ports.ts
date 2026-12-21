@@ -1,5 +1,6 @@
 import net from "node:net";
 import type { HostIp } from "../container-runtime";
+import { PortBindingError } from "../errors";
 import type { HostPortBindings, InspectResult } from "../types";
 import { getContainerPort, getProtocol, type PortWithOptionalBinding } from "./port";
 
@@ -19,7 +20,7 @@ export class BoundPorts {
     const binding = this.ports.get(key);
 
     if (!binding) {
-      throw new Error(`No port binding found for :${key}`);
+      throw new PortBindingError(`No port binding found for :${key}`, { port: key });
     }
 
     return binding;
@@ -29,7 +30,7 @@ export class BoundPorts {
     const firstBinding = this.ports.values().next().value;
 
     if (!firstBinding) {
-      throw new Error("No port bindings found");
+      throw new PortBindingError("No port bindings found");
     }
     return firstBinding;
   }
@@ -94,7 +95,7 @@ export const resolveHostPortBinding = (hostIps: HostIp[], hostPortBindings: Host
       return hostPortBinding.hostPort;
     }
   }
-  throw new Error("No host port found for host IP");
+  throw new PortBindingError("No host port found for host IP");
 };
 
 const isDualStackIp = (hostPortBindings: HostPortBindings): boolean =>

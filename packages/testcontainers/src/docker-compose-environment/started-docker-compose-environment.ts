@@ -1,5 +1,6 @@
 import { log } from "../common";
 import { type ComposeDownOptions, type ComposeOptions, getContainerRuntimeClient } from "../container-runtime";
+import { ContainerNotFoundError } from "../errors";
 import type { StartedGenericContainer } from "../generic-container/started-generic-container";
 import { DownedDockerComposeEnvironment } from "./downed-docker-compose-environment";
 import { StoppedDockerComposeEnvironment } from "./stopped-docker-compose-environment";
@@ -28,7 +29,7 @@ export class StartedDockerComposeEnvironment implements AsyncDisposable {
     if (!container) {
       const error = `Cannot get container "${containerName}" as it is not running`;
       log.error(error);
-      throw new Error(error);
+      throw new ContainerNotFoundError(error, { containerName });
     }
     return container;
   }

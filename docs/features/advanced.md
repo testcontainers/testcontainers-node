@@ -40,3 +40,27 @@ const environment = await containerRuntimeClient.compose.up({ ... })
 ```js
 const network = await containerRuntimeClient.network.create({ ... })
 ```
+
+## Error Handling
+
+Errors thrown by `testcontainers` extend `TestcontainersError` and attach underlying errors as `cause`:
+
+- `ContainerLaunchError`: container startup failures (`containerId`, `logs`)
+  - `StartupTimeoutError`: wait strategy or port-binding timeouts (`strategy`, `timeout`, `containerId`)
+  - `ContainerExitedError`: container exited during startup (`exitCode`, `containerId`, `logs`)
+- `ContainerFetchError`: image pull, build, or missing local image failures (`imageName`, `output`)
+- `PortBindingError`: missing or invalid port bindings (`port`)
+- `ContainerNotFoundError`: unknown Docker Compose service/container (`containerName`)
+- `ContainerRuntimeError`: container runtime discovery, Compose CLI, or credential provider failures
+
+```js
+import { GenericContainer, StartupTimeoutError } from "testcontainers";
+
+try {
+  await new GenericContainer("alpine:3.20").start();
+} catch (err) {
+  if (err instanceof StartupTimeoutError) {
+    console.error(err.strategy, err.timeout, err.containerId, err.cause);
+  }
+}
+```

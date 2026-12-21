@@ -1,6 +1,7 @@
 import type Dockerode from "dockerode";
 import { IntervalRetry, log } from "../common";
 import { getContainerRuntimeClient } from "../container-runtime";
+import { ContainerLaunchError, StartupTimeoutError } from "../errors";
 import { AbstractWaitStrategy } from "./wait-strategy";
 
 export type StartupStatus = "PENDING" | "SUCCESS" | "FAIL";
@@ -17,7 +18,11 @@ export abstract class StartupCheckStrategy extends AbstractWaitStrategy {
       () => {
         const message = `Container not accessible after ${this.startupTimeoutMs}ms`;
         log.error(message, { containerId: container.id });
-        return new Error(message);
+        return new StartupTimeoutError(message, {
+          strategy: this.constructor.name,
+          timeout: this.startupTimeoutMs,
+          containerId: container.id,
+        });
       },
       this.startupTimeoutMs
     );
@@ -26,7 +31,7 @@ export abstract class StartupCheckStrategy extends AbstractWaitStrategy {
       throw startupStatus;
     }
     if (startupStatus === "FAIL") {
-      throw new Error(`Container failed to start for ${container.id}`);
+      throw new ContainerLaunchError(`Container failed to start for ${container.id}`, { containerId: container.id });
     }
   }
 }

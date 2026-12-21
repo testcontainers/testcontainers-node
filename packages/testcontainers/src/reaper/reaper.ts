@@ -3,6 +3,7 @@ import { userInfo } from "node:os";
 import type { ContainerInfo } from "dockerode";
 import { IntervalRetry, log, RandomUuid, withFileLock } from "../common";
 import { type ContainerRuntimeClient, ImageName } from "../container-runtime";
+import { PortBindingError, StartupTimeoutError } from "../errors";
 // biome-ignore lint/suspicious/noImportCycles: Ryuk and sshd run as GenericContainers; only dereferenced at runtime
 import { GenericContainer } from "../generic-container/generic-container";
 import { LABEL_TESTCONTAINERS_LANG, LABEL_TESTCONTAINERS_RYUK, LABEL_TESTCONTAINERS_SESSION_ID } from "../utils/labels";
@@ -87,7 +88,7 @@ async function useExistingReaper(reaperContainer: ContainerInfo, sessionId: stri
 
   const reaperPort = reaperContainer.Ports.find((port) => port.PrivatePort === 8080)?.PublicPort;
   if (!reaperPort) {
-    throw new Error("Expected Reaper to map exposed port 8080");
+    throw new PortBindingError("Expected Reaper to map exposed port 8080", { port: 8080 });
   }
 
   const socket = await connectToReaperSocket(host, reaperPort, reaperContainer.Id);
@@ -133,6 +134,7 @@ async function createNewReaper(sessionId: string, remoteSocketPath: string): Pro
 }
 
 async function connectToReaperSocket(host: string, port: number, containerId: string): Promise<Socket> {
+  let lastError: unknown;
   const retryResult = await new IntervalRetry<Socket | undefined, Error>(1000).retryUntil(
     (attempt) => {
       return new Promise((resolve) => {
@@ -141,7 +143,10 @@ async function connectToReaperSocket(host: string, port: number, containerId: st
         socket
           .unref()
           .on("timeout", () => log.error(`Reaper ${containerId} socket timed out`))
-          .on("error", (err) => log.error(`Reaper ${containerId} socket error: ${err}`))
+          .on("error", (err) => {
+            lastError = err;
+            log.error(`Reaper ${containerId} socket error: ${err}`);
+          })
           .on("close", (hadError) => {
             if (hadError) {
               log.error(`Connection to Reaper closed with error`, { containerId });
@@ -160,7 +165,12 @@ async function connectToReaperSocket(host: string, port: number, containerId: st
     () => {
       const message = `Failed to connect to Reaper`;
       log.error(message, { containerId });
-      return new Error(message);
+      return new StartupTimeoutError(message, {
+        strategy: "Reaper",
+        timeout: 4000,
+        containerId,
+        cause: lastError,
+      });
     },
     4000
   );
