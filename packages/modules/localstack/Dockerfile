@@ -1,2 +1,2 @@
 FROM localstack/localstack:4.14.0
-FROM amazon/aws-cli:2.43.7
+FROM amazon/aws-cli:2.44.3

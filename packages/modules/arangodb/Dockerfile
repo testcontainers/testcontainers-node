@@ -1,1 +1,1 @@
-FROM arangodb:3.12.14
+FROM arangodb:3.12.15
