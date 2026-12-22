@@ -171,4 +171,18 @@ describe("GenericContainer reuse", { concurrent: false, timeout: 180_000 }, () =
     expect(container1.getId()).toBe(container2.getId());
     await container2.stop();
   });
+
+  it("should reuse the container when the same instance is started twice", async () => {
+    const container = new GenericContainer("cristianrgreco/testcontainer:1.1.14")
+      .withLabels({ test: randomUuid() })
+      .withExposedPorts(8080)
+      .withReuse();
+
+    const first = await container.start();
+    const second = await container.start();
+
+    expect(second.getId()).toBe(first.getId());
+    await first.stop();
+  });
+
 });
