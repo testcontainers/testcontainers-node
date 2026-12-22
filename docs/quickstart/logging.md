@@ -13,7 +13,7 @@ The following namespaces are available:
 - `testcontainers:exec`: Show container execution logs
 
 !!! note
-    You can enable multiple loggers: `DEBUG=testcontainers,testcontainers:exec.`
+    You can enable multiple loggers: `DEBUG=testcontainers,testcontainers:exec`.
 
 ---
 
