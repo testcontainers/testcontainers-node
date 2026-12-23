@@ -45,7 +45,7 @@
     "@google-cloud/datastore": "^11.4.0",
     "@google-cloud/pubsub": "^6.5.0",
     "@google-cloud/spanner": "^9.1.1",
-    "@google-cloud/storage": "^9.0.0",
+    "@google-cloud/storage": "^8.4.0",
     "firebase-admin": "14.6.0",
     "msw": "^3.0.10"
   }
