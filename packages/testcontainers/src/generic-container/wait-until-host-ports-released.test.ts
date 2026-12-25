@@ -51,12 +51,12 @@ describe("waitUntilHostPortsReleased", { concurrent: false }, () => {
     expect(isBound).toHaveBeenCalledExactlyOnceWith(45000);
   });
 
-  it("throws an error when a host port is not released within timeout", async () => {
+  it("stops waiting when a host port is not released within timeout", async () => {
     const isBound = vi.fn().mockResolvedValue(true);
 
     await expect(
       waitUntilHostPortsReleased({ isBound }, boundPorts({ "8080/tcp": 45000 }), "container-id", 0)
-    ).rejects.toThrow("Timed out after 0ms while waiting for host port 45000 to be released");
+    ).resolves.not.toThrow();
   });
 });
 

@@ -13,21 +13,16 @@ export async function waitUntilHostPortsReleased(
     .map(([, hostPort]) => hostPort);
 
   await Promise.all(
-    tcpHostPorts.map(async (hostPort) => {
-      const result = await new IntervalRetry<boolean, Error>(100).retryUntil(
+    tcpHostPorts.map((hostPort) =>
+      new IntervalRetry<boolean, void>(100).retryUntil(
         () => hostPortCheck.isBound(hostPort),
         (isBound) => !isBound,
-        () => {
-          const message = `Timed out after ${timeout}ms while waiting for host port ${hostPort} to be released`;
-          log.error(message, { containerId });
-          return new Error(message);
-        },
+        () =>
+          log.warn(`Timed out after ${timeout}ms while waiting for host port ${hostPort} to be released`, {
+            containerId,
+          }),
         timeout
-      );
-
-      if (result instanceof Error) {
-        throw result;
-      }
-    })
+      )
+    )
   );
 }
