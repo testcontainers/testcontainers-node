@@ -1,4 +1,4 @@
-import weaviate from "weaviate-ts-client";
+import weaviate from "@weaviate/node";
 import { getImage } from "../../../testcontainers/src/utils/test-helper";
 import { WeaviateContainer } from "./weaviate-container";
 
@@ -18,13 +18,16 @@ describe("WeaviateContainer", { timeout: 100_000 }, () => {
     // connectWeaviateWithClient {
     await using container = await new WeaviateContainer(IMAGE).start();
 
-    const client = weaviate.client({
-      scheme: "http",
-      host: container.getHttpHostAddress(),
+    const client = await weaviate.connectToLocal({
+      host: container.getHost(),
+      port: container.getMappedPort(8080),
+      grpcPort: container.getMappedPort(50051),
     });
 
-    const res = await client.misc.metaGetter().do();
+    const res = await client.getMeta();
     expect(res.version).toBeDefined();
+
+    await client.close();
     // }
   });
 
@@ -44,17 +47,20 @@ describe("WeaviateContainer", { timeout: 100_000 }, () => {
 
     await using container = await new WeaviateContainer(IMAGE).withEnvironment(environment).start();
 
-    const client = weaviate.client({
-      scheme: "http",
-      host: container.getHttpHostAddress(),
+    const client = await weaviate.connectToLocal({
+      host: container.getHost(),
+      port: container.getMappedPort(8080),
+      grpcPort: container.getMappedPort(50051),
     });
 
-    const res = await client.misc.metaGetter().do();
+    const res = await client.getMeta();
     expect(res.version).toBeDefined();
     expect(res.modules).toBeDefined();
     enableModules.forEach((module) => {
-      expect(res.modules[module]).toBeDefined();
+      expect(res.modules?.[module]).toBeDefined();
     });
+
+    await client.close();
     // }
   });
 });
