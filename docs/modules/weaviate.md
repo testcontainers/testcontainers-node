@@ -10,9 +10,9 @@ npm install @testcontainers/weaviate --save-dev
 
 These examples use the following libraries:
 
-- [weaviate-ts-client](https://www.npmjs.com/package/weaviate-ts-client)
+- [@weaviate/node](https://www.npmjs.com/package/@weaviate/node)
 
-        npm install weaviate-ts-client
+        npm install @weaviate/node
 
 Choose an image from the [container registry](https://hub.docker.com/r/semitechnologies/weaviate) and substitute `IMAGE`.
 
