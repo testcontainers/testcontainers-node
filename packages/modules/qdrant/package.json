@@ -1,6 +1,6 @@
 {
   "name": "@testcontainers/qdrant",
-  "version": "12.2.1",
+  "version": "12.2.3",
   "license": "MIT",
   "keywords": [
     "qdrant",
@@ -29,9 +29,9 @@
     "build": "tsc --project tsconfig.build.json"
   },
   "devDependencies": {
-    "@qdrant/js-client-rest": "^1.19.0"
+    "@qdrant/js-client-rest": "^1.20.0"
   },
   "dependencies": {
-    "testcontainers": "^12.2.1"
+    "testcontainers": "^12.2.3"
   }
 }

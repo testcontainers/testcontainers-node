@@ -19,11 +19,12 @@ Don't work from a fixed list of failure causes. Packages, images and registries 
    - `gh pr list --state all --search "<package>"`
    - the `ignore` entries in `.github/dependabot.yml`, whose comments record earlier decisions
 
-## 2. Adapt, hold back or ignore
+## 2. Adapt, hold back, override or ignore
 
 - **Adapt** when the new version is fine and our code or tests need to follow it. If tests changed, check that the docs examples included from them still read well.
-- **Hold back** when the new version can't be used yet. On the Dependabot branch, revert that one package or `FROM` line to its previous version. After reverting an npm package, run `npm install --package-lock-only`. Say why in the commit message.
-- **Ignore** when it will stay unusable, for example a runtime dependency that became ESM-only. Propose an `ignore` entry in `dependabot.yml` with a comment saying why.
+- **Hold back** when the new version can't be used yet but a later release is expected to fix it, such as an upstream bug. On the Dependabot branch, revert that one package or `FROM` line to its previous version. After reverting an npm package, check that the lockfile entries for it and the packages it pulled in match `main`. `npm install --package-lock-only` can keep the new version's tree, so restore those entries from `main` if it does. Say why in the commit message. Hold it back again on each week's PR until a fixed release lands; don't add an `ignore` entry for it.
+- **Override** when a dev dependency works but pins a vulnerable transitive version, and a patched version satisfies the same major. Take the bump and add an entry under `overrides` in the root `package.json`, scoped to that package. Delete the old transitive entry from the lockfile, reinstall, and check with `npm ls` that every consumer resolves to the patched version. Remove the override once the package ships a fixed pin. Don't do this for a runtime dependency of a published package: overrides don't reach our users.
+- **Ignore** only when no future release is expected to be usable, for example a runtime dependency that became ESM-only. Propose an `ignore` entry in `dependabot.yml` with a comment saying why.
 
 The AGENTS.md rules on runtime dependencies and on module images apply to every bump.
 
@@ -32,7 +33,7 @@ The AGENTS.md rules on runtime dependencies and on module images apply to every 
 A module's tests run against every major version the vendor still supports, from the `IMAGES` list in its test file (AGENTS.md "Tests"). Dependabot only bumps the `Dockerfile`, so the older majors in that list are kept current here. Do this on every image bump for a module, and when changing a module for any other reason:
 
 1. List the supported major versions from the vendor's lifecycle page or endoflife.date.
-2. Compare them with the module's `IMAGES` list:
+2. Compare them with the module's `IMAGES` lists and with any test file for a single major, which pins its image as `IMAGE` (for example `elasticsearch-container-v8.test.ts`, `kafka-container-7.test.ts`):
    - **A listed major is past end of life:** remove it from the list. Remove the module code that exists only for it in a separate PR, since that is a breaking change.
    - **A supported major is missing:** add the exact tag of its latest release.
    - **A listed major has a newer minor or patch:** move it to that tag.
