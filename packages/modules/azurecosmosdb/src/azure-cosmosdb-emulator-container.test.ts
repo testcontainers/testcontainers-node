@@ -60,6 +60,28 @@ describe("AzureCosmosDbEmulatorContainer", { timeout: 180_000 }, async () => {
     expect(db.database.id).toBe(dbName);
   });
 
+  it("should wait for the database schema when the gateway is listening first", async () => {
+    const holdSchemaUntilRequestFails = `#!/bin/bash
+      if [[ "$*" == *"CREATE EXTENSION pgcosmos"* ]]; then
+        until grep -q 'schema "cosmos_api" does not exist' /logs/pglog.log; do sleep 0.1; done
+      fi
+      exec /usr/bin/psql "$@"`;
+
+    await using container = await new AzureCosmosDbEmulatorContainer(IMAGE)
+      .withCopyContentToContainer([
+        { content: holdSchemaUntilRequestFails, target: "/usr/local/bin/psql", mode: 0o755 },
+      ])
+      .start();
+
+    const cosmosClient = new CosmosClient({
+      endpoint: container.getEndpoint(),
+      key: container.getKey(),
+    });
+
+    const createResponse = await cosmosClient.databases.create({ id: "testdb" });
+    expect(createResponse.statusCode).toBe(201);
+  });
+
   it("should be able to create a container and store and retrieve items", async () => {
     // createAndRead {
     const dbName = "testdb";

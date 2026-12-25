@@ -1,6 +1,6 @@
 {
   "name": "@testcontainers/elasticsearch",
-  "version": "12.2.2",
+  "version": "12.2.3",
   "license": "MIT",
   "keywords": [
     "elasticsearch",
@@ -29,10 +29,10 @@
     "build": "tsc --project tsconfig.build.json"
   },
   "devDependencies": {
-    "@elastic/elasticsearch": "^9.5.1",
+    "@elastic/elasticsearch": "^9.6.1",
     "@elastic/elasticsearch-8": "npm:@elastic/elasticsearch@^8.19.2"
   },
   "dependencies": {
-    "testcontainers": "^12.2.2"
+    "testcontainers": "^12.2.3"
   }
 }

@@ -1,1 +1,1 @@
-FROM neo4j:2026.10.2
+FROM neo4j:2026.11.0

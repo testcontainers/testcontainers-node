@@ -1,2 +1,2 @@
-FROM selenium/standalone-chrome:157.0
-FROM selenium/standalone-firefox:159.0
+FROM selenium/standalone-chrome:159.0
+FROM selenium/standalone-firefox:162.0

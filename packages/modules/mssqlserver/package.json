@@ -1,6 +1,6 @@
 {
   "name": "@testcontainers/mssqlserver",
-  "version": "12.2.2",
+  "version": "12.2.3",
   "license": "MIT",
   "keywords": [
     "mssqlserver",
@@ -31,10 +31,10 @@
     "build": "tsc --project tsconfig.build.json"
   },
   "devDependencies": {
-    "@types/mssql": "^12.3.0",
-    "mssql": "^12.7.14"
+    "@types/mssql": "^12.3.2",
+    "mssql": "^12.8.4"
   },
   "dependencies": {
-    "testcontainers": "^12.2.2"
+    "testcontainers": "^12.2.3"
   }
 }

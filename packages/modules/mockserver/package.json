@@ -1,6 +1,6 @@
 {
   "name": "@testcontainers/mockserver",
-  "version": "12.2.2",
+  "version": "12.2.3",
   "description": "Mockserver module for Testcontainers",
   "main": "build/index.js",
   "scripts": {
@@ -29,11 +29,11 @@
     "access": "public"
   },
   "dependencies": {
-    "testcontainers": "^12.2.2"
+    "testcontainers": "^12.2.3"
   },
   "devDependencies": {
     "@types/superagent": "^8.1.11",
-    "mockserver-client": "^9.2.0",
+    "mockserver-client": "^9.4.1",
     "superagent": "^10.4.2"
   }
 }
