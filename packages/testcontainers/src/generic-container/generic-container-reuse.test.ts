@@ -184,5 +184,4 @@ describe("GenericContainer reuse", { concurrent: false, timeout: 180_000 }, () =
     expect(second.getId()).toBe(first.getId());
     await first.stop();
   });
-
 });

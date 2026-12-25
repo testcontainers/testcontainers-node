@@ -90,7 +90,7 @@ export class GenericContainer implements TestContainer {
 
   protected containerStarting?(inspectResult: InspectResult, reused: boolean): Promise<void>;
 
-    public async start(): Promise<StartedTestContainer> {
+  public async start(): Promise<StartedTestContainer> {
     const shouldPull = this.pullPolicy.shouldPull();
     const client = await getContainerRuntimeClient();
     if (shouldPull === "never") {
@@ -150,7 +150,7 @@ export class GenericContainer implements TestContainer {
     });
   }
 
-private async reuseOrStartContainer(
+  private async reuseOrStartContainer(
     client: ContainerRuntimeClient,
     createOpts: ContainerCreateOptions,
     hostConfig: HostConfig
@@ -204,12 +204,12 @@ private async reuseOrStartContainer(
     );
   }
 
-    private async startContainer(
-      client: ContainerRuntimeClient,
-      createOpts: ContainerCreateOptions,
-      hostConfig: HostConfig
-    ): Promise<StartedTestContainer> {
-      const container = await client.container.create({ ...createOpts, HostConfig: hostConfig });
+  private async startContainer(
+    client: ContainerRuntimeClient,
+    createOpts: ContainerCreateOptions,
+    hostConfig: HostConfig
+  ): Promise<StartedTestContainer> {
+    const container = await client.container.create({ ...createOpts, HostConfig: hostConfig });
 
     await this.connectContainerToNetworks(client, container);
     await this.copyToCreatedContainer(client, container);
