@@ -104,7 +104,7 @@ export class StartedMongoDBContainer extends AbstractStartedContainer {
 
   public getConnectionString(): string {
     if (this.username && this.password) {
-      return `mongodb://${this.username}:${this.password}@${this.getHost()}:${this.getMappedPort(MONGODB_PORT)}?authSource=admin`;
+      return `mongodb://${encodeURIComponent(this.username)}:${encodeURIComponent(this.password)}@${this.getHost()}:${this.getMappedPort(MONGODB_PORT)}?authSource=admin`;
     }
     return `mongodb://${this.getHost()}:${this.getMappedPort(MONGODB_PORT)}`;
   }
