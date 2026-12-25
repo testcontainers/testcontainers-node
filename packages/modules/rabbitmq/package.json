@@ -32,6 +32,6 @@
     "testcontainers": "^12.2.3"
   },
   "devDependencies": {
-    "amqplib": "^2.4.3"
+    "amqplib": "^2.4.4"
   }
 }
