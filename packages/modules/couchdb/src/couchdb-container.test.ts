@@ -59,4 +59,29 @@ describe("CouchDBContainer", { timeout: 240_000 }, () => {
     });
     // }
   });
+
+  it("should connect with credentials containing URL special characters", async () => {
+    await using container = await new CouchDBContainer(IMAGE)
+      .withUsername("custom@User")
+      .withPassword("p@ss/w:rd%40")
+      .start();
+
+    const client = nano({
+      url: container.getUrl(),
+    });
+    await client.db.create("users");
+    const db = client.use<User>("users");
+
+    const document = await db.insert({
+      username: "j-doe",
+      email: "j-doe@mail.local",
+    });
+
+    expect(await db.get(document.id)).toEqual({
+      _id: document.id,
+      _rev: document.rev,
+      username: "j-doe",
+      email: "j-doe@mail.local",
+    });
+  });
 });

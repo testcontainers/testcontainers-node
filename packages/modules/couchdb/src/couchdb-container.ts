@@ -54,6 +54,6 @@ export class StartedCouchDBContainer extends AbstractStartedContainer {
   }
 
   public getUrl(): string {
-    return `http://${this.username}:${this.password}@${this.getHost()}:${this.getPort()}`;
+    return `http://${encodeURIComponent(this.username)}:${encodeURIComponent(this.password)}@${this.getHost()}:${this.getPort()}`;
   }
 }
