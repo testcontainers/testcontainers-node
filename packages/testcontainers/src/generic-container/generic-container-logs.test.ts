@@ -1,4 +1,6 @@
+import type { Readable } from "node:stream";
 import { containerLog } from "../common";
+import { checkContainerIsHealthy } from "../utils/test-helper";
 import { Wait } from "../wait-strategies/wait";
 import { GenericContainer } from "./generic-container";
 
@@ -49,7 +51,7 @@ describe("GenericContainer logs", { timeout: 180_000 }, () => {
     expect(log).toBe(logAfterSleep);
   });
 
-  it("should stream logs from a running container after restart", async () => {
+  it("should stream logs from a running container after restart", { concurrent: false }, async () => {
     const containerLogTraceSpy = vi.spyOn(containerLog, "trace");
     await using container = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
       .withExposedPorts(8080)
@@ -72,5 +74,38 @@ describe("GenericContainer logs", { timeout: 180_000 }, () => {
     await container.restart();
 
     await vi.waitFor(() => expect(lines.filter((l) => l.includes("Listening on port 8080"))).toHaveLength(2));
+  });
+
+  it("should not repeat or lose log lines when restarting", async () => {
+    let logs = "";
+    await using container = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
+      .withEntrypoint([
+        "sh",
+        "-c",
+        "run=$(cat /proc/sys/kernel/random/uuid); trap 'echo $run stopped; exit' TERM; i=0; while true; do i=$((i+1)); echo $run $i; sleep 0.02; done",
+      ])
+      .withWaitStrategy(Wait.forLogMessage(/ 10$/m))
+      .withLogConsumer((stream) => stream.on("data", (data) => (logs += data)))
+      .start();
+
+    await container.restart({ timeout: 10_000 });
+
+    const lines = logs.trim().split("\n");
+    expect(lines).toEqual([...new Set(lines)]);
+    const [firstRun] = lines[0].split(" ");
+    expect(lines).toContain(`${firstRun} stopped`);
+  });
+
+  it("should restart when the log consumer does not read the stream", async () => {
+    const streams: Readable[] = [];
+    await using container = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
+      .withExposedPorts(8080)
+      .withLogConsumer((stream) => streams.push(stream))
+      .start();
+
+    await container.restart();
+
+    expect(streams.map((stream) => stream.destroyed)).toEqual([true, false]);
+    await checkContainerIsHealthy(container);
   });
 });
