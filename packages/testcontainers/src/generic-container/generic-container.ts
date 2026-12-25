@@ -431,12 +431,10 @@ export class GenericContainer implements TestContainer {
   }
 
   public withBindMounts(bindMounts: BindMount[]): this {
-    this.hostConfig.Binds = [
-      ...(this.hostConfig.Binds ?? []),
-      ...bindMounts
-        .map((bindMount) => ({ mode: "rw", ...bindMount }))
-        .map(({ source, target, mode }) => `${source}:${target}:${mode}`),
-    ];
+    const binds = bindMounts
+      .map((bindMount) => ({ mode: "rw", ...bindMount }))
+      .map(({ source, target, mode }) => `${source}:${target}:${mode}`);
+    this.hostConfig.Binds = [...new Set([...(this.hostConfig.Binds ?? []), ...binds])];
     return this;
   }
 

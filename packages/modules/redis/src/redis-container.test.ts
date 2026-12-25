@@ -56,6 +56,22 @@ describe.each(IMAGES)("RedisContainer (%s)", { concurrent: false, timeout: 240_0
     // }
   });
 
+  it.concurrent("should start the same definition twice with persistence", async () => {
+    const sourcePath = fs.mkdtempSync("redis-");
+    const redisContainer = new RedisContainer(image).withPersistence(sourcePath);
+
+    const firstContainer = await redisContainer.start();
+    await firstContainer.stop();
+    await using container = await redisContainer.start();
+
+    const client = createClient({ url: container.getConnectionUrl() });
+    await client.connect();
+    expect(await client.ping()).toBe("PONG");
+
+    client.destroy();
+    fs.rmSync(sourcePath, { force: true, recursive: true });
+  });
+
   it.concurrent("should load initial data and can read it", async () => {
     // withPredefinedData {
     await using container = await new RedisContainer(image)

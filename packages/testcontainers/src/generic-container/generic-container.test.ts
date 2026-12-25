@@ -279,6 +279,18 @@ describe("GenericContainer", { timeout: 180_000 }, () => {
     expect(secondOutput).toContain('require("express")');
   });
 
+  it("should start when the same bind mount is added twice", async () => {
+    const bindMount = { source: path.resolve(fixtures, "docker", "test.txt"), target: "/tmp/test.txt" };
+    await using container = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
+      .withBindMounts([bindMount])
+      .withBindMounts([bindMount])
+      .withExposedPorts(8080)
+      .start();
+
+    const { output } = await container.exec(["cat", "/tmp/test.txt"]);
+    expect(output).toContain("hello world");
+  });
+
   it("should set tmpfs", async () => {
     await using container = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
       .withTmpFs({ "/testtmpfs": "rw" })

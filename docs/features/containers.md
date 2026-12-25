@@ -112,7 +112,7 @@ const container = await new GenericContainer("alpine")
   .start();
 ```
 
-Calling `withBindMounts` more than once adds to the mounts set before. Mounting the same target twice fails when the container starts.
+Calling `withBindMounts` more than once adds to the mounts set before. Mounting two sources to the same target fails when the container starts.
 
 ### With labels
 
