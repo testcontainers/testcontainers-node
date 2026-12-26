@@ -97,7 +97,7 @@ const container = await new GenericContainer("alpine")
   .withCommand(["sleep", "infinity"])
   .start();
 
-expect((await container.exec(["curl", `http://host.testcontainers.internal:8000`])).output)
+expect((await container.exec(["wget", "-qO-", `http://host.testcontainers.internal:8000`])).output)
   .toBe("hello world");
 ```
 

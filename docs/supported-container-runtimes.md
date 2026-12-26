@@ -91,6 +91,7 @@ You can use a composite wait strategy to additionally wait for a port to be boun
 const { GenericContainer, Wait } = require("testcontainers");
 
 const container = await new GenericContainer("redis")
+  .withExposedPorts(6379)
   .withWaitStrategy(Wait.forAll([
     Wait.forListeningPorts(), 
     Wait.forLogMessage("Ready to accept connections")
