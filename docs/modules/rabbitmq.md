@@ -13,7 +13,6 @@ These examples use the following libraries:
 - [amqplib](https://www.npmjs.com/package/amqplib)
 
         npm install amqplib
-        npm install @types/amqplib --save-dev
 
 Choose an image from the [container registry](https://hub.docker.com/_/rabbitmq) and substitute `IMAGE`.
 
