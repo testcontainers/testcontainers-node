@@ -172,6 +172,25 @@ describe("GenericContainer reuse", { concurrent: false, timeout: 180_000 }, () =
     await container2.stop();
   });
 
+  it("should not create multiple reusable containers if called from separate module instances", async () => {
+    const labels = { test: randomUuid() };
+    const createContainer = async () => {
+      vi.resetModules(); // a fresh module has its own in-process lock, like a separate process
+      const reloaded = await import("./generic-container.js");
+      return new reloaded.GenericContainer("cristianrgreco/testcontainer:1.1.14")
+        .withLabels(labels)
+        .withExposedPorts(8080)
+        .withReuse();
+    };
+    const first = await createContainer();
+    const second = await createContainer();
+
+    const [container1, container2] = await Promise.all([first.start(), second.start()]);
+
+    expect(container1.getId()).toBe(container2.getId());
+    await container1.stop();
+  });
+
   it("should reuse the container when the same instance is started twice", async () => {
     const container = new GenericContainer("cristianrgreco/testcontainer:1.1.14")
       .withLabels({ test: randomUuid() })
