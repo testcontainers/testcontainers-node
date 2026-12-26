@@ -1,7 +1,8 @@
+import { userInfo } from "node:os";
 import type { Readable } from "node:stream";
 import AsyncLock from "async-lock";
 import type { Container, ContainerCreateOptions, ContainerInspectInfo, HostConfig } from "dockerode";
-import { hash, log, toNanos } from "../common";
+import { hash, log, toNanos, withFileLock } from "../common";
 import { type ContainerRuntimeClient, getContainerRuntimeClient, ImageName } from "../container-runtime";
 import { CONTAINER_STATUSES } from "../container-runtime/clients/container/types";
 import { removeFailedContainer } from "../container-runtime/utils/remove-failed-container";
@@ -161,19 +162,24 @@ export class GenericContainer implements TestContainer {
     createOpts.Labels = { ...createOpts.Labels, [LABEL_TESTCONTAINERS_CONTAINER_HASH]: containerHash };
     log.debug(`Container reuse has been enabled with hash "${containerHash}"`);
 
-    return reusableContainerCreationLock.acquire(containerHash, async () => {
-      const container = await client.container.fetchByLabel(LABEL_TESTCONTAINERS_CONTAINER_HASH, containerHash, {
-        status: CONTAINER_STATUSES.filter(
-          (status) => status !== "removing" && status !== "dead" && status !== "restarting"
-        ),
-      });
-      if (container !== undefined) {
-        log.debug(`Found container to reuse with hash "${containerHash}"`, { containerId: container.id });
-        return this.reuseContainer(client, container);
-      }
-      log.debug("No container found to reuse");
-      return this.startContainer(client, createOpts, hostConfig);
-    });
+    // scoped by user, as a lock file in the shared tmp directory is only writable by the user who created it
+    const userId = userInfo().uid;
+
+    return reusableContainerCreationLock.acquire(containerHash, () =>
+      withFileLock(`testcontainers-node-reuse-${userId}-${containerHash}.lock`, async () => {
+        const container = await client.container.fetchByLabel(LABEL_TESTCONTAINERS_CONTAINER_HASH, containerHash, {
+          status: CONTAINER_STATUSES.filter(
+            (status) => status !== "removing" && status !== "dead" && status !== "restarting"
+          ),
+        });
+        if (container !== undefined) {
+          log.debug(`Found container to reuse with hash "${containerHash}"`, { containerId: container.id });
+          return this.reuseContainer(client, container);
+        }
+        log.debug("No container found to reuse");
+        return this.startContainer(client, createOpts, hostConfig);
+      })
+    );
   }
 
   private async reuseContainer(client: ContainerRuntimeClient, container: Container) {
