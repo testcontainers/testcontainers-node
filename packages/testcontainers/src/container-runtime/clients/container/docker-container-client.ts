@@ -14,7 +14,7 @@ import type {
 import { execLog, log, toSeconds } from "../../../common";
 import type { CopyToContainerOptions } from "../../../types";
 import type { ContainerClient } from "./container-client";
-import type { ContainerCommitOptions, ContainerStatus, ExecOptions, ExecResult } from "./types";
+import type { ContainerCommitOptions, ContainerExecOptions, ContainerStatus, ExecResult } from "./types";
 
 export class DockerContainerClient implements ContainerClient {
   constructor(public readonly dockerode: Dockerode) {}
@@ -206,7 +206,7 @@ export class DockerContainerClient implements ContainerClient {
     return Promise.resolve(proxyStream);
   }
 
-  async exec(container: Container, command: string[], opts?: Partial<ExecOptions>): Promise<ExecResult> {
+  async exec(container: Container, command: string[], opts?: ContainerExecOptions): Promise<ExecResult> {
     const execOptions = this.createExecOptions(command, opts);
 
     const outputChunks: string[] = [];
@@ -260,7 +260,7 @@ export class DockerContainerClient implements ContainerClient {
     }
   }
 
-  private createExecOptions(command: string[], opts?: Partial<ExecOptions>): ExecCreateOptions {
+  private createExecOptions(command: string[], opts?: ContainerExecOptions): ExecCreateOptions {
     const execOptions: ExecCreateOptions = {
       Cmd: command,
       AttachStdout: true,

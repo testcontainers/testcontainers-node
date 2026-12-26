@@ -390,6 +390,20 @@ const container = await new GenericContainer("alpine").start();
 await container.stop({ timeout: 10_000 }); // 10 seconds
 ```
 
+In TypeScript, you can reuse options across containers. Only set the fields you want to override:
+
+```ts
+import type { ExecOptions, RestartOptions, StopOptions } from "testcontainers";
+
+const execOptions: ExecOptions = { user: "root" };
+const restartOptions: RestartOptions = { timeout: 10_000 };
+const stopOptions: StopOptions = { remove: false };
+
+await container.exec(["whoami"], execOptions);
+await container.restart(restartOptions);
+await container.stop(stopOptions);
+```
+
 You can disable automatic removal of the container, which is useful for debugging, or if for example you want to copy content from the container once it has stopped:
 
 ```js

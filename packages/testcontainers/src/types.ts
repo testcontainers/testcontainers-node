@@ -93,7 +93,14 @@ export type RegistryConfig = {
 
 export type BuildArgs = { [key in string]: string };
 
-export type ExecOptions = { workingDir: string; user: string; env: Environment };
+export type ExecOptions = {
+  /** Working directory for the command. Defaults to the container's working directory. */
+  workingDir?: string;
+  /** User to run the command as. Defaults to the container's user. */
+  user?: string;
+  /** Environment overrides for the command. Defaults to no overrides. */
+  env?: Environment;
+};
 
 export type ExecResult = { output: string; stdout: string; stderr: string; exitCode: number };
 

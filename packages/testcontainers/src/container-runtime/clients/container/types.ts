@@ -1,6 +1,9 @@
-import type { Environment } from "../../../types";
+import type { ExecOptions } from "../../../types";
 
-export type ExecOptions = { workingDir: string; user: string; env: Environment; log: boolean };
+export type ContainerExecOptions = ExecOptions & {
+  /** Log command execution and output. Defaults to false. */
+  log?: boolean;
+};
 
 export type ExecResult = { output: string; stdout: string; stderr: string; exitCode: number };
 

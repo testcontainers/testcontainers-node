@@ -16,9 +16,9 @@ export class StartedDockerComposeEnvironment implements AsyncDisposable {
     return new StoppedDockerComposeEnvironment(this.options);
   }
 
-  public async down(options: Partial<ComposeDownOptions> = {}): Promise<DownedDockerComposeEnvironment> {
+  public async down(options: ComposeDownOptions = {}): Promise<DownedDockerComposeEnvironment> {
     const client = await getContainerRuntimeClient();
-    const downOptions: ComposeDownOptions = { timeout: 0, removeVolumes: true, ...options };
+    const downOptions: Required<ComposeDownOptions> = { timeout: 0, removeVolumes: true, ...options };
     await client.compose.down(this.options, downOptions);
     return new DownedDockerComposeEnvironment();
   }

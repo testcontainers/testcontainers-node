@@ -62,7 +62,7 @@ export class StartedSeleniumContainer extends AbstractStartedContainer {
     return this.serverUrl;
   }
 
-  override async stop(options?: Partial<StopOptions>): Promise<StoppedSeleniumContainer> {
+  override async stop(options?: StopOptions): Promise<StoppedSeleniumContainer> {
     return new StoppedSeleniumContainer(await super.stop(options));
   }
 }
@@ -105,7 +105,7 @@ export class StartedSeleniumRecordingContainer extends StartedSeleniumContainer 
     super(startedSeleniumContainer);
   }
 
-  override async stop(options?: Partial<StopOptions>): Promise<StoppedSeleniumRecordingContainer> {
+  override async stop(options?: StopOptions): Promise<StoppedSeleniumRecordingContainer> {
     const stoppedSeleniumContainer = await super.stop(options);
     const stoppedFfmpegContainer = await this.startedFfmpegContainer.stop({ remove: false, timeout: 60_000 });
     if (this.internalNetwork) {

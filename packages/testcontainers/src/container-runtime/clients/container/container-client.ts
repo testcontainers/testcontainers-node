@@ -9,7 +9,7 @@ import type {
   Network,
 } from "dockerode";
 import type { CopyToContainerOptions } from "../../../types";
-import type { ContainerCommitOptions, ContainerStatus, ExecOptions, ExecResult } from "./types";
+import type { ContainerCommitOptions, ContainerExecOptions, ContainerStatus, ExecResult } from "./types";
 
 export interface ContainerClient {
   dockerode: Dockerode;
@@ -36,7 +36,7 @@ export interface ContainerClient {
   stop(container: Container, opts?: { timeout: number }): Promise<void>;
   attach(container: Container): Promise<Readable>;
   logs(container: Container, opts?: ContainerLogsOptions): Promise<Readable>;
-  exec(container: Container, command: string[], opts?: Partial<ExecOptions>): Promise<ExecResult>;
+  exec(container: Container, command: string[], opts?: ContainerExecOptions): Promise<ExecResult>;
   restart(container: Container, opts?: { timeout: number }): Promise<void>;
   commit(container: Container, opts: ContainerCommitOptions): Promise<string>;
   events(container: Container, eventNames: string[]): Promise<Readable>;

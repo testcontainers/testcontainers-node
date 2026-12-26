@@ -16,7 +16,7 @@ export class AbstractStartedContainer implements StartedTestContainer {
 
   protected containerStopping?(): Promise<void>;
 
-  public async stop(options?: Partial<StopOptions>): Promise<StoppedTestContainer> {
+  public async stop(options?: StopOptions): Promise<StoppedTestContainer> {
     if (this.containerStopping) {
       await this.containerStopping();
     }
@@ -32,7 +32,7 @@ export class AbstractStartedContainer implements StartedTestContainer {
 
   protected containerStopped?(): Promise<void>;
 
-  public async restart(options?: Partial<RestartOptions>): Promise<void> {
+  public async restart(options?: RestartOptions): Promise<void> {
     return this.startedTestContainer.restart(options);
   }
 
@@ -105,7 +105,7 @@ export class AbstractStartedContainer implements StartedTestContainer {
     return this.startedTestContainer.copyArchiveFromContainer(path);
   }
 
-  public exec(command: string | string[], opts?: Partial<ExecOptions>): Promise<ExecResult> {
+  public exec(command: string | string[], opts?: ExecOptions): Promise<ExecResult> {
     return this.startedTestContainer.exec(command, opts);
   }
 
