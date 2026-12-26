@@ -3,6 +3,7 @@ import { URL } from "node:url";
 import type Dockerode from "dockerode";
 import type { NetworkInspectInfo } from "dockerode";
 import { log } from "../../common";
+import { ContainerRuntimeError } from "../../errors";
 import type { ContainerRuntimeClientStrategyResult } from "../strategies/types";
 import { runInContainer } from "./run-in-container";
 
@@ -41,7 +42,7 @@ export const resolveHost = async (
       return "localhost";
     }
     default:
-      throw new Error(`Unsupported protocol: ${protocol}`);
+      throw new ContainerRuntimeError(`Unsupported protocol: ${protocol}`);
   }
 };
 

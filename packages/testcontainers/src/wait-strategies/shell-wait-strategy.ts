@@ -1,6 +1,7 @@
 import type Dockerode from "dockerode";
 import { IntervalRetry, log } from "../common";
 import { getContainerRuntimeClient } from "../container-runtime";
+import { StartupTimeoutError } from "../errors";
 import { AbstractWaitStrategy } from "./wait-strategy";
 
 export class ShellWaitStrategy extends AbstractWaitStrategy {
@@ -23,7 +24,11 @@ export class ShellWaitStrategy extends AbstractWaitStrategy {
       () => {
         const message = `Shell command "${this.command}" not successful after ${this.startupTimeoutMs}ms`;
         log.error(message, { containerId: container.id });
-        throw new Error(message);
+        throw new StartupTimeoutError(message, {
+          strategy: "ShellWaitStrategy",
+          timeout: this.startupTimeoutMs,
+          containerId: container.id,
+        });
       },
       this.startupTimeoutMs
     );

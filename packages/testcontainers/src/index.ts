@@ -4,6 +4,16 @@ export { DockerComposeEnvironment } from "./docker-compose-environment/docker-co
 export { DownedDockerComposeEnvironment } from "./docker-compose-environment/downed-docker-compose-environment";
 export { StartedDockerComposeEnvironment } from "./docker-compose-environment/started-docker-compose-environment";
 export { StoppedDockerComposeEnvironment } from "./docker-compose-environment/stopped-docker-compose-environment";
+export {
+  ContainerExitedError,
+  ContainerFetchError,
+  ContainerLaunchError,
+  ContainerNotFoundError,
+  ContainerRuntimeError,
+  PortBindingError,
+  StartupTimeoutError,
+  TestcontainersError,
+} from "./errors";
 export { AbstractStartedContainer } from "./generic-container/abstract-started-container";
 export { AbstractStoppedContainer } from "./generic-container/abstract-stopped-container";
 export { GenericContainer } from "./generic-container/generic-container";

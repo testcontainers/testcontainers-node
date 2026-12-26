@@ -1,5 +1,6 @@
 import type Dockerode from "dockerode";
 import { log } from "../common";
+import { StartupTimeoutError } from "../errors";
 import type { BoundPorts } from "../utils/bound-ports";
 import { AbstractWaitStrategy, type WaitStrategy } from "./wait-strategy";
 
@@ -16,11 +17,18 @@ export class CompositeWaitStrategy extends AbstractWaitStrategy {
     return new Promise((resolve, reject) => {
       let deadlineTimeout: NodeJS.Timeout;
       if (this.deadline !== undefined) {
+        const deadline = this.deadline;
         deadlineTimeout = setTimeout(() => {
-          const message = `Composite wait strategy not successful after ${this.deadline}ms`;
+          const message = `Composite wait strategy not successful after ${deadline}ms`;
           log.error(message, { containerId: container.id });
-          reject(new Error(message));
-        }, this.deadline);
+          reject(
+            new StartupTimeoutError(message, {
+              strategy: "CompositeWaitStrategy",
+              timeout: deadline,
+              containerId: container.id,
+            })
+          );
+        }, deadline);
       }
 
       Promise.all(

@@ -3,6 +3,7 @@ import type { ImageBuildOptions } from "dockerode";
 import { log, RandomUuid, type Uuid } from "../common";
 import { getAuthConfig, getContainerRuntimeClient, ImageName } from "../container-runtime";
 import type { AuthConfig } from "../container-runtime/auth/types";
+import { ContainerFetchError } from "../errors";
 // biome-ignore lint/suspicious/noImportCycles: Ryuk and sshd run as GenericContainers; only dereferenced at runtime
 import { getReaper } from "../reaper/reaper";
 import type { BuildArgs, RegistryConfig } from "../types";
@@ -67,7 +68,7 @@ export class GenericContainerBuilder {
     const shouldPull = this.pullPolicy.shouldPull();
     // https://github.com/docker/buildx/issues/1889
     if (shouldPull === "never") {
-      throw new Error(
+      throw new ContainerFetchError(
         "Never-pull policies are not supported for Dockerfile builds: the Docker build API cannot forbid image pulls"
       );
     }
@@ -108,7 +109,7 @@ export class GenericContainerBuilder {
 
     const container = new GenericContainer(imageName.string);
     if (!(await client.image.exists(imageName))) {
-      throw new Error("Failed to build image");
+      throw new ContainerFetchError("Failed to build image", { imageName: imageName.string });
     }
     return Promise.resolve(container);
   }

@@ -1,5 +1,6 @@
 import type { ContainerInspectInfo } from "dockerode";
 import { IntervalRetry, log } from "../common";
+import { StartupTimeoutError } from "../errors";
 
 export async function inspectContainerUntilPortsExposed(
   inspectFn: () => Promise<ContainerInspectInfo>,
@@ -19,7 +20,11 @@ export async function inspectContainerUntilPortsExposed(
     () => {
       const message = `Timed out after ${timeout}ms while waiting for container ports to be bound to the host`;
       log.error(message, { containerId });
-      return new Error(message);
+      return new StartupTimeoutError(message, {
+        strategy: "inspectContainerUntilPortsExposed",
+        timeout,
+        containerId,
+      });
     },
     timeout
   );

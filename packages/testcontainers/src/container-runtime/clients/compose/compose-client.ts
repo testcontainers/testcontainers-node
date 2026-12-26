@@ -1,5 +1,6 @@
 import compose, { type IDockerComposeResult } from "docker-compose";
 import { log, pullLog, toSeconds } from "../../../common";
+import { ContainerRuntimeError } from "../../../errors";
 import { defaultComposeOptions } from "./default-compose-options";
 import type { ComposeDownOptions, ComposeOptions } from "./types";
 
@@ -90,24 +91,25 @@ class DockerComposeClient implements ComposeClient {
 
 class MissingComposeClient implements ComposeClient {
   up(): Promise<void> {
-    throw new Error("Compose is not installed");
+    throw new ContainerRuntimeError("Compose is not installed");
   }
 
   pull(): Promise<void> {
-    throw new Error("Compose is not installed");
+    throw new ContainerRuntimeError("Compose is not installed");
   }
 
   stop(): Promise<void> {
-    throw new Error("Compose is not installed");
+    throw new ContainerRuntimeError("Compose is not installed");
   }
 
   down(): Promise<void> {
-    throw new Error("Compose is not installed");
+    throw new ContainerRuntimeError("Compose is not installed");
   }
 }
 
 async function handleAndRethrow(err: unknown, handle: (error: Error) => Promise<void>): Promise<never> {
-  const error = err instanceof Error ? err : new Error((err as IDockerComposeResult).err.trim());
+  const error =
+    err instanceof Error ? err : new ContainerRuntimeError((err as IDockerComposeResult).err.trim(), { cause: err });
   await handle(error);
   throw error;
 }

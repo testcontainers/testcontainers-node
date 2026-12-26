@@ -1,6 +1,7 @@
 import type Dockerode from "dockerode";
 import { IntervalRetry, log } from "../common";
 import { getContainerRuntimeClient } from "../container-runtime";
+import { ContainerLaunchError, StartupTimeoutError } from "../errors";
 import { getHealthCheckStatusFromInspect } from "./utils/health-check";
 import { AbstractWaitStrategy } from "./wait-strategy";
 
@@ -16,7 +17,11 @@ export class HealthCheckWaitStrategy extends AbstractWaitStrategy {
         const timeout = this.startupTimeoutMs;
         const message = `Health check not healthy after ${timeout}ms`;
         log.error(message, { containerId: container.id });
-        throw new Error(message);
+        throw new StartupTimeoutError(message, {
+          strategy: "HealthCheckWaitStrategy",
+          timeout,
+          containerId: container.id,
+        });
       },
       this.startupTimeoutMs
     );
@@ -24,7 +29,7 @@ export class HealthCheckWaitStrategy extends AbstractWaitStrategy {
     if (status !== "healthy") {
       const message = `Health check failed: ${status}`;
       log.error(message, { containerId: container.id });
-      throw new Error(message);
+      throw new ContainerLaunchError(message, { containerId: container.id });
     }
 
     log.debug(`Health check wait strategy complete`, { containerId: container.id });

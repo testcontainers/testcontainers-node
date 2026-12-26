@@ -8,6 +8,7 @@ import type Dockerode from "dockerode";
 import type { ImageBuildOptions, ImageInspectInfo } from "dockerode";
 import tar from "tar-fs";
 import { buildLog, log, pullLog } from "../../../common";
+import { ContainerFetchError } from "../../../errors";
 import { getAuthConfig } from "../../auth/get-auth-config";
 import type { ImageName } from "../../image-name";
 import type { ImageClient } from "./image-client";
@@ -26,7 +27,7 @@ export class DockerImageClient implements ImageClient {
       log.debug(`Building image "${opts.t}" with context "${context}"...`);
       const tarPackOptions = await this.createTarPackOptions(context, opts.dockerfile ?? "Dockerfile");
       const tarStream = Readable.from(tar.pack(context, tarPackOptions));
-      await new Promise<void>((resolve) => {
+      await new Promise<void>((resolve, reject) => {
         this.dockerode
           .buildImage(tarStream, opts)
           .then((stream) => byline(stream))
@@ -37,13 +38,19 @@ export class DockerImageClient implements ImageClient {
                 buildLog.trace(line, { imageName: opts.t });
               }
             });
+            stream.on("error", reject);
             stream.on("end", () => resolve());
-          });
+          })
+          .catch(reject);
       });
       log.debug(`Built image "${opts.t}" with context "${context}"`);
     } catch (err) {
       log.error(`Failed to build image: ${err}`);
-      throw err;
+      const message = err instanceof Error ? err.message : String(err);
+      throw new ContainerFetchError(`Failed to build image "${opts.t}": ${message}`, {
+        imageName: typeof opts.t === "string" ? opts.t : undefined,
+        cause: err,
+      });
     }
   }
 
@@ -155,7 +162,11 @@ export class DockerImageClient implements ImageClient {
       log.debug(`Pulled image "${imageName.string}"`);
     } catch (err) {
       log.error(`Failed to pull image "${imageName.string}": ${err}`);
-      throw err;
+      const message = err instanceof Error ? err.message : String(err);
+      throw new ContainerFetchError(`Failed to pull image "${imageName.string}": ${message}`, {
+        imageName: imageName.string,
+        cause: err,
+      });
     }
   }
 }
