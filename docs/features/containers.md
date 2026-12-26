@@ -319,7 +319,7 @@ const container = await new GenericContainer("alpine")
 **Not supported in rootless container runtimes.**
 
 ```js
-const container = await new GenericContainer("aline")
+const container = await new GenericContainer("alpine")
   .withUlimits({
     memlock: {
       hard: -1,
@@ -631,20 +631,7 @@ const container = await new GenericContainer("alpine")
 const httpPort = container.getFirstMappedPort();
 ```
 
-Specify a protocol for the exposed port:
-
-```js
-const container = await new GenericContainer("alpine")
-  .withExposedPorts({
-    container: 80,
-    protocol: "udp"
-  })
-  .start();
-
-const httpPort = container.getMappedPort(80, "udp");
-```
-
-Alternatively, specify the protocol using a string with the format `port/protocol`:
+Specify a protocol for the exposed port using a string with the format `port/protocol`:
 
 ```js
 const container = await new GenericContainer("alpine")

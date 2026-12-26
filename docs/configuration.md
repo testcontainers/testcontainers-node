@@ -34,7 +34,7 @@ Configuration of Testcontainers and its behaviours:
 
 | Variable                                 | Example                    | Description                                              |
 |------------------------------------------|----------------------------|----------------------------------------------------------|
-| TESTCONTAINERS_HOST_OVERRIDE             | tcp://docker:2375          | Docker's host on which ports are exposed                 |
+| TESTCONTAINERS_HOST_OVERRIDE             | docker.svc.local           | Docker's host on which ports are exposed                 |
 | TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE    | /var/run/docker.sock       | Path to Docker's socket used by ryuk                     |
 | TESTCONTAINERS_RYUK_PRIVILEGED           | true                       | Run ryuk as a privileged container                       |
 | TESTCONTAINERS_RYUK_DISABLED             | true                       | Disable ryuk                                             |
