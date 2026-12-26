@@ -23,7 +23,7 @@ import { mapInspectResult } from "../utils/map-inspect-result";
 import type { PortWithOptionalBinding } from "../utils/port";
 import { waitForContainer } from "../wait-strategies/wait-for-container";
 import type { WaitStrategy } from "../wait-strategies/wait-strategy";
-import { consumeContainerLogs, waitUntilLogStreamsEnd } from "./consume-container-logs";
+import { consumeContainerLogs } from "./consume-container-logs";
 import { createArchive } from "./create-archive";
 import { inspectContainerUntilPortsExposed } from "./inspect-container-util-ports-exposed";
 import { StoppedGenericContainer } from "./stopped-generic-container";
@@ -40,8 +40,7 @@ export class StartedGenericContainer implements StartedTestContainer {
     private readonly name: string,
     private readonly waitStrategy: WaitStrategy,
     private readonly autoRemove: boolean,
-    private readonly logConsumer?: (stream: Readable) => unknown,
-    private logStreams: Readable[] = []
+    private readonly logConsumer?: (stream: Readable) => unknown
   ) {}
 
   protected containerIsStopping?(): Promise<void>;
@@ -94,10 +93,7 @@ export class StartedGenericContainer implements StartedTestContainer {
     log.info(`Restarting container...`, { containerId: this.container.id });
     const client = await getContainerRuntimeClient();
     const resolvedOptions: RestartOptions = { timeout: 0, ...options };
-    await client.container.stop(this.container, resolvedOptions);
-    // Podman's log streams carry on into the next run if the container starts before they have ended
-    await waitUntilLogStreamsEnd(this.logStreams);
-    await client.container.start(this.container);
+    await client.container.restart(this.container, resolvedOptions);
 
     this.inspectResult = await inspectContainerUntilPortsExposed(
       () => client.container.inspect(this.container),
@@ -106,7 +102,7 @@ export class StartedGenericContainer implements StartedTestContainer {
     const mappedInspectResult = mapInspectResult(this.inspectResult);
     const startTime = new Date(this.inspectResult.State.StartedAt);
 
-    this.logStreams = await consumeContainerLogs(client, this.container, this.logConsumer, startTime.getTime() / 1000);
+    await consumeContainerLogs(client, this.container, this.logConsumer, startTime.getTime() / 1000);
 
     this.boundPorts = BoundPorts.fromInspectResult(client.info.containerRuntime.hostIps, mappedInspectResult).filter(
       Array.from(this.boundPorts.iterator()).map((port) => {

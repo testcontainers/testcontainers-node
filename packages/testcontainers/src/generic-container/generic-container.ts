@@ -219,7 +219,7 @@ export class GenericContainer implements TestContainer {
       this.exposedPorts
     );
 
-    const logStreams = await consumeContainerLogs(client, container, this.logConsumer);
+    await consumeContainerLogs(client, container, this.logConsumer);
 
     if (this.containerStarting) {
       await this.containerStarting(mappedInspectResult, false);
@@ -240,8 +240,7 @@ export class GenericContainer implements TestContainer {
       inspectResult.Name,
       waitStrategy,
       this.autoRemove,
-      this.logConsumer,
-      logStreams
+      this.logConsumer
     );
 
     if (this.containerStarted) {
