@@ -1,1 +1,1 @@
-FROM quay.io/coreos/etcd:v3.7.4
+FROM quay.io/coreos/etcd:v3.7.5

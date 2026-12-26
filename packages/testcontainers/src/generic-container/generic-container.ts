@@ -4,6 +4,7 @@ import type { Container, ContainerCreateOptions, ContainerInspectInfo, HostConfi
 import { containerLog, hash, log, toNanos, withFileLock } from "../common";
 import { type ContainerRuntimeClient, getContainerRuntimeClient, ImageName } from "../container-runtime";
 import { CONTAINER_STATUSES } from "../container-runtime/clients/container/types";
+import { removeFailedContainer } from "../container-runtime/utils/remove-failed-container";
 import type { StartedNetwork } from "../network/network";
 // biome-ignore lint/suspicious/noImportCycles: Ryuk and sshd run as GenericContainers; only dereferenced at runtime
 import { PortForwarderInstance, SSHD_IMAGE } from "../port-forwarder/port-forwarder";
@@ -108,27 +109,33 @@ export class GenericContainer implements TestContainer {
       await this.beforeContainerCreated();
     }
 
+    this.hostConfig.NetworkMode = this.networkAliases.length > 0 ? undefined : this.networkMode;
+
+    // work on copies, so that calling start() again begins from the same configuration
+    const hostConfig: HostConfig = { ...this.hostConfig };
     if (!this.isHelperContainer() && PortForwarderInstance.isRunning()) {
       const portForwarder = await PortForwarderInstance.getInstance();
-      this.hostConfig.ExtraHosts = [
-        ...(this.hostConfig.ExtraHosts ?? []),
+      hostConfig.ExtraHosts = [
+        ...(hostConfig.ExtraHosts ?? []),
         `host.testcontainers.internal:${portForwarder.getIpAddress()}`,
       ];
     }
-    this.hostConfig.NetworkMode = this.networkAliases.length > 0 ? undefined : this.networkMode;
 
-    this.createOpts.Labels = { ...createLabels(), ...this.createOpts.Labels };
+    const createOpts: ContainerCreateOptions = {
+      ...this.createOpts,
+      Labels: { ...createLabels(), ...this.createOpts.Labels },
+    };
 
     if (process.env.TESTCONTAINERS_REUSE_ENABLE !== "false" && this.reuse) {
-      return this.reuseOrStartContainer(client);
+      return this.reuseOrStartContainer(client, createOpts, hostConfig);
     }
 
     if (!this.isReaper() && this.autoCleanup) {
       const reaper = await getReaper(client);
-      this.createOpts.Labels = { ...this.createOpts.Labels, [LABEL_TESTCONTAINERS_SESSION_ID]: reaper.sessionId };
+      createOpts.Labels = { ...createOpts.Labels, [LABEL_TESTCONTAINERS_SESSION_ID]: reaper.sessionId };
     }
 
-    return this.startContainer(client);
+    return this.startContainer(client, createOpts, hostConfig);
   }
 
   protected async selectWaitStrategy(
@@ -144,9 +151,13 @@ export class GenericContainer implements TestContainer {
     });
   }
 
-  private async reuseOrStartContainer(client: ContainerRuntimeClient) {
-    const containerHash = hash(JSON.stringify(this.createOpts));
-    this.createOpts.Labels = { ...this.createOpts.Labels, [LABEL_TESTCONTAINERS_CONTAINER_HASH]: containerHash };
+  private async reuseOrStartContainer(
+    client: ContainerRuntimeClient,
+    createOpts: ContainerCreateOptions,
+    hostConfig: HostConfig
+  ) {
+    const containerHash = hash(JSON.stringify(createOpts));
+    createOpts.Labels = { ...createOpts.Labels, [LABEL_TESTCONTAINERS_CONTAINER_HASH]: containerHash };
     log.debug(`Container reuse has been enabled with hash "${containerHash}"`);
 
     return reusableContainerCreationLock.acquire(containerHash, () =>
@@ -161,7 +172,7 @@ export class GenericContainer implements TestContainer {
           return this.reuseContainer(client, container);
         }
         log.debug("No container found to reuse");
-        return this.startContainer(client);
+        return this.startContainer(client, createOpts, hostConfig);
       })
     );
   }
@@ -196,9 +207,25 @@ export class GenericContainer implements TestContainer {
     );
   }
 
-  private async startContainer(client: ContainerRuntimeClient): Promise<StartedTestContainer> {
-    const container = await client.container.create({ ...this.createOpts, HostConfig: this.hostConfig });
+  private async startContainer(
+    client: ContainerRuntimeClient,
+    createOpts: ContainerCreateOptions,
+    hostConfig: HostConfig
+  ): Promise<StartedTestContainer> {
+    const container = await client.container.create({ ...createOpts, HostConfig: hostConfig });
 
+    try {
+      return await this.startCreatedContainer(client, container);
+    } catch (err) {
+      await removeFailedContainer(container);
+      throw err;
+    }
+  }
+
+  private async startCreatedContainer(
+    client: ContainerRuntimeClient,
+    container: Container
+  ): Promise<StartedTestContainer> {
     await this.connectContainerToNetworks(client, container);
     await this.copyToCreatedContainer(client, container);
 

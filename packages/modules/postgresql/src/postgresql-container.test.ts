@@ -84,6 +84,29 @@ describe.each(IMAGES)("PostgreSqlContainer (%s)", { concurrent: false, timeout: 
     await client.end();
   });
 
+  it.concurrent("should start when credentials contain shell characters", async () => {
+    await using container = await new PostgreSqlContainer(image)
+      .withDatabase("data base")
+      .withUsername("us;er")
+      .withPassword("p&ss 'word")
+      .withStartupTimeout(30_000)
+      .start();
+
+    const client = new Client({
+      host: container.getHost(),
+      port: container.getPort(),
+      database: container.getDatabase(),
+      user: container.getUsername(),
+      password: container.getPassword(),
+    });
+    await client.connect();
+
+    const result = await client.query("SELECT current_database(), current_user");
+    expect(result.rows[0]).toEqual({ current_database: "data base", current_user: "us;er" });
+
+    await client.end();
+  });
+
   it.concurrent("should work with restarted container", async () => {
     await using container = await new PostgreSqlContainer(image).start();
     await container.restart();

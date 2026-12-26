@@ -14,7 +14,7 @@ These examples use the following libraries:
 
         npm install mqtt
 
-Choose an image from the [container registry](https://hub.docker.com/r/eclipse-mosquitto) and substitute `IMAGE`.
+Choose an image from the [container registry](https://hub.docker.com/_/eclipse-mosquitto) and substitute `IMAGE`.
 
 ### Produce/consume a message (anonymous)
 
