@@ -41,6 +41,12 @@ Choose an image from the [container registry](https://hub.docker.com/_/postgres)
 [](../../packages/modules/postgresql/src/postgresql-container.test.ts) inside_block:pgSetUsername
 <!--/codeinclude-->
 
+### With init scripts
+
+<!--codeinclude-->
+[](../../packages/modules/postgresql/src/postgresql-container.test.ts) inside_block:pgInitScripts
+<!--/codeinclude-->
+
 ### With SSL
 
 !!! note

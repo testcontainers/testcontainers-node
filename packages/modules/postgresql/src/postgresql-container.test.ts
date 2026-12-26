@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { Client } from "pg";
 import { PostgreSqlContainer } from "./postgresql-container";
@@ -6,6 +8,9 @@ import { IMAGES } from "./test-helper";
 const SSL_CA_CERT = path.resolve(__dirname, "test-certs/ca.crt");
 const SSL_SERVER_CERT = path.resolve(__dirname, "test-certs/server.crt");
 const SSL_SERVER_KEY = path.resolve(__dirname, "test-certs/server.key");
+const CREATE_TABLE_SCRIPT = path.resolve(__dirname, "test-init-scripts/z-create-table.sql");
+const INSERT_ROWS_SCRIPT = path.resolve(__dirname, "test-init-scripts/a-insert-rows.sql");
+const SHELL_INIT_SCRIPT = path.resolve(__dirname, "test-init-scripts/b-insert-shell.sh");
 
 describe.each(IMAGES)("PostgreSqlContainer (%s)", { concurrent: false, timeout: 180_000 }, (image) => {
   it.concurrent("should connect and return a query result", async () => {
@@ -170,5 +175,77 @@ describe.each(IMAGES)("PostgreSqlContainer (%s)", { concurrent: false, timeout: 
     expect(() => container.withSSLCert("", "server.crt", "server.key")).toThrow(
       "SSL CA certificate file should not be empty."
     );
+  });
+
+  it.concurrent("should run init scripts in the order provided", async () => {
+    // pgInitScripts {
+    await using container = await new PostgreSqlContainer(image)
+      .withInitScripts(CREATE_TABLE_SCRIPT, INSERT_ROWS_SCRIPT, SHELL_INIT_SCRIPT)
+      .start();
+
+    const client = new Client({
+      connectionString: container.getConnectionUri(),
+    });
+    await client.connect();
+
+    const result = await client.query("SELECT name FROM items ORDER BY id");
+    expect(result.rows).toEqual([{ name: "first" }, { name: "second" }]);
+
+    await client.end();
+    // }
+  });
+
+  // Chained-call and duplicate-basename prefixing is independent of Postgres major version
+  it.runIf(image === IMAGES[IMAGES.length - 1]).concurrent(
+    "should preserve order across repeated calls, duplicate filenames, and copied files",
+    async () => {
+      const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "pg-init-scripts-"));
+      try {
+        const firstDir = path.join(tmpDir, "first");
+        const secondDir = path.join(tmpDir, "second");
+        await fs.mkdir(firstDir);
+        await fs.mkdir(secondDir);
+
+        const firstScript = path.join(firstDir, "init.sql");
+        const secondScript = path.join(secondDir, "init.sql");
+        const extraFile = path.join(tmpDir, "extra.txt");
+        await fs.writeFile(firstScript, "CREATE TABLE events (id SERIAL PRIMARY KEY, name TEXT NOT NULL);");
+        await fs.writeFile(secondScript, "INSERT INTO events (name) VALUES ('loaded');");
+        await fs.writeFile(extraFile, "hello");
+
+        await using container = await new PostgreSqlContainer(image)
+          .withCopyFilesToContainer([{ source: extraFile, target: "/tmp/extra.txt" }])
+          .withInitScripts(firstScript)
+          .withInitScripts(secondScript)
+          .start();
+
+        const client = new Client({
+          connectionString: container.getConnectionUri(),
+        });
+        await client.connect();
+
+        const result = await client.query("SELECT name FROM events");
+        expect(result.rows).toEqual([{ name: "loaded" }]);
+        await client.end();
+
+        const execResult = await container.exec(["cat", "/tmp/extra.txt"]);
+        expect(execResult.exitCode).toBe(0);
+        expect(execResult.output).toBe("hello");
+      } finally {
+        await fs.rm(tmpDir, { recursive: true, force: true });
+      }
+    }
+  );
+
+  it.concurrent("should validate init script paths", () => {
+    const container = new PostgreSqlContainer(image);
+
+    expect(container.withInitScripts()).toBe(container);
+    expect(() => container.withInitScripts("")).toThrow("Init script path should not be empty.");
+    expect(() => container.withInitScripts("   ")).toThrow("Init script path should not be empty.");
+    expect(() => container.withInitScripts(CREATE_TABLE_SCRIPT, "")).toThrow("Init script path should not be empty.");
+    expect(() => container.withInitScripts("/")).toThrow("Init script path must point to a file: /");
+    expect(() => container.withInitScripts(".")).toThrow("Init script path must point to a file: .");
+    expect(() => container.withInitScripts("..")).toThrow("Init script path must point to a file: ..");
   });
 });
