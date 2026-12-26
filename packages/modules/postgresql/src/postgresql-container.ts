@@ -126,7 +126,7 @@ export class PostgreSqlContainer extends GenericContainer {
     }
     if (!this.healthCheck) {
       this.withHealthCheck({
-        test: ["CMD", "pg_isready", "--host", "localhost", "--username", this.username, "--dbname", this.database],
+        test: ["CMD-SHELL", 'pg_isready --host localhost --username "$POSTGRES_USER" --dbname "$POSTGRES_DB"'],
         interval: 250,
         timeout: 1000,
         retries: 1000,
