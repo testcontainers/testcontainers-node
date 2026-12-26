@@ -24,6 +24,8 @@ type ComposeExecutableOptions =
     };
 
 export type ComposeDownOptions = {
-  timeout: number;
-  removeVolumes: boolean;
+  /** Shutdown timeout in milliseconds. Defaults to 0, which leaves the timeout to Compose. */
+  timeout?: number;
+  /** Remove the environment's volumes. Defaults to true. */
+  removeVolumes?: boolean;
 };

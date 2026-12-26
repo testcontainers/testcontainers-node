@@ -199,11 +199,14 @@ const environment = await new DockerComposeEnvironment(composeFilePath, composeF
 await environment.down({ timeout: 10_000 }); // 10 seconds
 ```
 
-Volumes created by the environment are removed when stopped. This is configurable:
+In TypeScript, you can use `ComposeDownOptions` from `testcontainers` to share options between environments:
 
-```js
-const environment = await new DockerComposeEnvironment(composeFilePath, composeFile).up();
-await environment.down({ removeVolumes: false });
+```ts
+import type { ComposeDownOptions } from "testcontainers";
+
+// Keep volumes instead of removing them when the environment is downed.
+const options: ComposeDownOptions = { removeVolumes: false };
+await environment.down(options);
 ```
 
 ## Stopping a Docker compose environment

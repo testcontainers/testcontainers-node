@@ -7,7 +7,7 @@ export interface ComposeClient {
   up(options: ComposeOptions, services?: Array<string>): Promise<void>;
   pull(options: ComposeOptions, services?: Array<string>): Promise<void>;
   stop(options: ComposeOptions): Promise<void>;
-  down(options: ComposeOptions, downOptions: ComposeDownOptions): Promise<void>;
+  down(options: ComposeOptions, downOptions: Required<ComposeDownOptions>): Promise<void>;
 }
 
 export async function getComposeClient(environment: NodeJS.ProcessEnv): Promise<ComposeClient> {
@@ -72,7 +72,7 @@ class DockerComposeClient implements ComposeClient {
     }
   }
 
-  async down(options: ComposeOptions, downOptions: ComposeDownOptions): Promise<void> {
+  async down(options: ComposeOptions, downOptions: Required<ComposeDownOptions>): Promise<void> {
     try {
       log.info(`Downing Compose environment...`);
       await compose.down({
@@ -112,7 +112,7 @@ async function handleAndRethrow(err: unknown, handle: (error: Error) => Promise<
   throw error;
 }
 
-function composeDownCommandOptions(options: ComposeDownOptions): string[] {
+function composeDownCommandOptions(options: Required<ComposeDownOptions>): string[] {
   const result: string[] = [];
   if (options.removeVolumes) {
     result.push("-v");

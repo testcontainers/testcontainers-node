@@ -45,7 +45,7 @@ export class StartedGenericContainer implements StartedTestContainer {
 
   protected containerIsStopping?(): Promise<void>;
 
-  public async stop(options: Partial<StopOptions> = {}): Promise<StoppedTestContainer> {
+  public async stop(options: StopOptions = {}): Promise<StoppedTestContainer> {
     return this.stopContainerLock.acquire("stop", async () => {
       if (this.stoppedContainer) {
         return this.stoppedContainer;
@@ -89,10 +89,10 @@ export class StartedGenericContainer implements StartedTestContainer {
 
   protected containerIsStopped?(): Promise<void>;
 
-  public async restart(options: Partial<RestartOptions> = {}): Promise<void> {
+  public async restart(options: RestartOptions = {}): Promise<void> {
     log.info(`Restarting container...`, { containerId: this.container.id });
     const client = await getContainerRuntimeClient();
-    const resolvedOptions: RestartOptions = { timeout: 0, ...options };
+    const resolvedOptions: Required<RestartOptions> = { timeout: 0, ...options };
     await client.container.restart(this.container, resolvedOptions);
 
     this.inspectResult = await inspectContainerUntilPortsExposed(
@@ -115,7 +115,7 @@ export class StartedGenericContainer implements StartedTestContainer {
     log.info(`Restarted container`, { containerId: this.container.id });
   }
 
-  private async stopContainer(options: Partial<StopOptions> = {}): Promise<StoppedGenericContainer> {
+  private async stopContainer(options: StopOptions = {}): Promise<StoppedGenericContainer> {
     log.info(`Stopping container...`, { containerId: this.container.id });
     const client = await getContainerRuntimeClient();
 
@@ -123,7 +123,12 @@ export class StartedGenericContainer implements StartedTestContainer {
       await this.containerIsStopping();
     }
 
-    const resolvedOptions: StopOptions = { remove: this.autoRemove, timeout: 0, removeVolumes: true, ...options };
+    const resolvedOptions: Required<StopOptions> = {
+      remove: this.autoRemove,
+      timeout: 0,
+      removeVolumes: true,
+      ...options,
+    };
     await client.container.stop(this.container, { timeout: resolvedOptions.timeout });
     if (resolvedOptions.remove) {
       await client.container.remove(this.container, { removeVolumes: resolvedOptions.removeVolumes });
@@ -225,7 +230,7 @@ export class StartedGenericContainer implements StartedTestContainer {
     return stream;
   }
 
-  public async exec(command: string | string[], opts?: Partial<ExecOptions>): Promise<ExecResult> {
+  public async exec(command: string | string[], opts?: ExecOptions): Promise<ExecResult> {
     const commandArr = Array.isArray(command) ? command : command.split(" ");
     const commandStr = commandArr.join(" ");
     const client = await getContainerRuntimeClient();

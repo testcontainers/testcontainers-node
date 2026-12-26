@@ -65,18 +65,22 @@ export interface TestContainer {
 }
 
 export interface RestartOptions {
-  timeout: number;
+  /** Time in milliseconds to wait for the container to stop before restarting. Defaults to 0. */
+  timeout?: number;
 }
 
 export interface StopOptions {
-  timeout: number;
-  remove: boolean;
-  removeVolumes: boolean;
+  /** Time in milliseconds to wait for the container to stop. Defaults to 0. */
+  timeout?: number;
+  /** Remove the stopped container. Defaults to the container's auto-removal setting (true by default). */
+  remove?: boolean;
+  /** Remove anonymous volumes when removing the container. Defaults to true. */
+  removeVolumes?: boolean;
 }
 
 export interface StartedTestContainer extends AsyncDisposable {
-  stop(options?: Partial<StopOptions>): Promise<StoppedTestContainer>;
-  restart(options?: Partial<RestartOptions>): Promise<void>;
+  stop(options?: StopOptions): Promise<StoppedTestContainer>;
+  restart(options?: RestartOptions): Promise<void>;
   commit(options: CommitOptions): Promise<string>;
   getHost(): string;
   getHostname(): string;
@@ -94,7 +98,7 @@ export interface StartedTestContainer extends AsyncDisposable {
   copyDirectoriesToContainer(directoriesToCopy: DirectoryToCopy[]): Promise<void>;
   copyFilesToContainer(filesToCopy: FileToCopy[]): Promise<void>;
   copyContentToContainer(contentsToCopy: ContentToCopy[]): Promise<void>;
-  exec(command: string | string[], opts?: Partial<ExecOptions>): Promise<ExecResult>;
+  exec(command: string | string[], opts?: ExecOptions): Promise<ExecResult>;
   logs(opts?: { since?: number; tail?: number }): Promise<Readable>;
 }
 
