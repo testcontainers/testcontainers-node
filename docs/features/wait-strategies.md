@@ -125,13 +125,13 @@ const container = await new GenericContainer("redis")
   .start();
 ```
 
-Stop waiting after container exited if waiting for container restart not needed.
+The wait fails if the container exits. To keep waiting, for example because something else starts the container again:
 
 ```js
 const { GenericContainer, Wait } = require("testcontainers");
 
 const container = await new GenericContainer("redis")
-  .withWaitStrategy(Wait.forHttp("/health", 8080, { abortOnContainerExit: true }))
+  .withWaitStrategy(Wait.forHttp("/health", 8080, { abortOnContainerExit: false }))
   .start();
 ```
 
