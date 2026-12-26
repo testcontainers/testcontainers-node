@@ -1,3 +1,4 @@
+import type { Readable } from "node:stream";
 import { containerLog } from "../common";
 import { Wait } from "../wait-strategies/wait";
 import { GenericContainer } from "./generic-container";
@@ -59,5 +60,19 @@ describe("GenericContainer logs", { timeout: 180_000 }, () => {
 
     const logs = containerLogTraceSpy.mock.calls;
     expect(logs.some((line) => line.includes("Listening on port 8080"))).toBe(true);
+  });
+
+  it("should keep streaming logs to the log consumer after restart", async () => {
+    const streams: Readable[] = [];
+    await using container = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
+      .withExposedPorts(8080)
+      .withLogConsumer((stream) => streams.push(stream))
+      .start();
+
+    await container.restart();
+
+    expect(streams).toHaveLength(2);
+    const line = await new Promise((resolve) => streams[1].on("data", resolve));
+    expect(line).toContain("Listening on port 8080");
   });
 });
