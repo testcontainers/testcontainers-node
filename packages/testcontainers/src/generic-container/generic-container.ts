@@ -1,3 +1,4 @@
+import { userInfo } from "node:os";
 import type { Readable } from "node:stream";
 import AsyncLock from "async-lock";
 import type { Container, ContainerCreateOptions, ContainerInspectInfo, HostConfig } from "dockerode";
@@ -160,8 +161,11 @@ export class GenericContainer implements TestContainer {
     createOpts.Labels = { ...createOpts.Labels, [LABEL_TESTCONTAINERS_CONTAINER_HASH]: containerHash };
     log.debug(`Container reuse has been enabled with hash "${containerHash}"`);
 
+    // scoped by user, as a lock file in the shared tmp directory is only writable by the user who created it
+    const userId = userInfo().uid;
+
     return reusableContainerCreationLock.acquire(containerHash, () =>
-      withFileLock(`testcontainers-node-reuse-${containerHash}.lock`, async () => {
+      withFileLock(`testcontainers-node-reuse-${userId}-${containerHash}.lock`, async () => {
         const container = await client.container.fetchByLabel(LABEL_TESTCONTAINERS_CONTAINER_HASH, containerHash, {
           status: CONTAINER_STATUSES.filter(
             (status) => status !== "removing" && status !== "dead" && status !== "restarting"
