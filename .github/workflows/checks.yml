@@ -174,7 +174,6 @@ jobs:
       - compile
     strategy:
       fail-fast: false
-      max-parallel: 10
       matrix:
         module: ${{ fromJSON(needs.detect-modules.outputs.modules) }}
         node-version: [22.x, 24.x, 26.x]
@@ -194,7 +193,6 @@ jobs:
       - compile
     strategy:
       fail-fast: false
-      max-parallel: 10
       matrix:
         module: ${{ fromJSON(needs.detect-modules.outputs.modules) }}
         node-version: [22.x, 24.x, 26.x]
