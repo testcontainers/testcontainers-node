@@ -53,7 +53,7 @@ export class CassandraContainer extends GenericContainer {
       this.withHealthCheck({
         test: [
           "CMD-SHELL",
-          `cqlsh -u ${this.username} -p ${this.password} -e "SELECT release_version FROM system.local;"`,
+          'cqlsh --username="$CASSANDRA_USERNAME" --password="$CASSANDRA_PASSWORD" -e "SELECT release_version FROM system.local;"',
         ],
         interval: 250,
         timeout: 1000,

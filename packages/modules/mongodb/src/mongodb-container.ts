@@ -70,7 +70,7 @@ export class MongoDBContainer extends GenericContainer {
       args.push("mongo", "admin");
     }
     if (this.username && this.password) {
-      args.push("-u", this.username, "-p", this.password);
+      args.push('--username="$MONGO_INITDB_ROOT_USERNAME"', '--password="$MONGO_INITDB_ROOT_PASSWORD"');
     }
     args.push("--quiet", "--eval", command);
     return args.join(" ");
