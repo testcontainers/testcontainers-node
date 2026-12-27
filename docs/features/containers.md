@@ -85,6 +85,14 @@ const container = await new GenericContainer("alpine")
 
 Calling `withEnvironment` more than once adds to the variables set before. Setting a key again replaces its value.
 
+Numbers and booleans are converted to strings. Keys whose value is `undefined` are skipped, so a value set before is kept:
+
+```js
+const container = await new GenericContainer("alpine")
+  .withEnvironment({ PORT: 8080, DEBUG: true, TOKEN: process.env.TOKEN })
+  .start();
+```
+
 ### With a platform
 
 ```js
@@ -703,7 +711,7 @@ The following options can be provided to modify the command execution:
 
 2. **`workingDir`:** The working directory for the exec process inside the container.
 
-3. **`env`:** A map of environment variables to set inside the container.
+3. **`env`:** A map of environment variables to set inside the container. Values are handled [the same way as in `withEnvironment`](#with-environment-variables). A skipped key keeps the value it has in the container.
 
 ```js
 const container = await new GenericContainer("alpine")

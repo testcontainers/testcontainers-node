@@ -18,6 +18,7 @@ import type {
   Labels,
 } from "../types";
 import { BoundPorts } from "../utils/bound-ports";
+import { toEnvironment } from "../utils/environment";
 import { LABEL_TESTCONTAINERS_SESSION_ID } from "../utils/labels";
 import { mapInspectResult } from "../utils/map-inspect-result";
 import type { PortWithOptionalBinding } from "../utils/port";
@@ -230,7 +231,10 @@ export class StartedGenericContainer implements StartedTestContainer {
     const commandStr = commandArr.join(" ");
     const client = await getContainerRuntimeClient();
     log.debug(`Executing command "${commandStr}"...`, { containerId: this.container.id });
-    const output = await client.container.exec(this.container, commandArr, opts);
+    const output = await client.container.exec(this.container, commandArr, {
+      ...opts,
+      env: opts?.env && toEnvironment(opts.env),
+    });
     log.debug(`Executed command "${commandStr}"...`, { containerId: this.container.id });
 
     return output;

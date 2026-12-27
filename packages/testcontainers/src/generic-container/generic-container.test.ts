@@ -107,6 +107,21 @@ describe("GenericContainer", { timeout: 180_000 }, () => {
     expect(output).toEqual(stdout);
   });
 
+  it("should convert number and boolean exec environment variables and skip undefined ones", async () => {
+    await using container = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
+      .withEnvironment({ skippedKey: "containerValue" })
+      .withExposedPorts(8080)
+      .start();
+
+    const { stdout } = await container.exec(["env"], {
+      env: { numberKey: 8080, booleanKey: false, skippedKey: undefined },
+    });
+
+    expect(stdout.split("\n")).toEqual(
+      expect.arrayContaining(["numberKey=8080", "booleanKey=false", "skippedKey=containerValue"])
+    );
+  });
+
   it("should execute a command with a different user", async () => {
     // By default, node:alpine runs as root
     await using container = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
@@ -163,6 +178,20 @@ describe("GenericContainer", { timeout: 180_000 }, () => {
     const response = await fetch(`${url}/env`);
     const responseBody = (await response.json()) as { [key: string]: string };
     expect(responseBody.customKey).toBe("customValue");
+  });
+
+  it("should convert number and boolean environment variables and skip undefined ones", async () => {
+    await using container = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
+      .withEnvironment({ numberKey: 8080, booleanKey: false, skippedKey: undefined, customKey: "customValue" })
+      .withEnvironment({ customKey: undefined })
+      .withExposedPorts(8080)
+      .start();
+
+    const url = `http://${container.getHost()}:${container.getMappedPort(8080)}`;
+    const response = await fetch(`${url}/env`);
+    const responseBody = (await response.json()) as { [key: string]: string };
+    expect(responseBody).toMatchObject({ numberKey: "8080", booleanKey: "false", customKey: "customValue" });
+    expect(responseBody).not.toHaveProperty("skippedKey");
   });
 
   it("should replace an environment variable that is set twice", async () => {

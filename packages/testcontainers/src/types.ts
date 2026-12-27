@@ -14,6 +14,8 @@ export type InspectResult = {
 
 export type Environment = { [key in string]: string };
 
+export type EnvironmentInput = { [key in string]: string | number | boolean | undefined };
+
 export type BindMode = "rw" | "ro" | "z" | "Z";
 
 export type BindMount = {
@@ -93,7 +95,7 @@ export type RegistryConfig = {
 
 export type BuildArgs = { [key in string]: string };
 
-export type ExecOptions = { workingDir: string; user: string; env: Environment };
+export type ExecOptions = { workingDir: string; user: string; env: EnvironmentInput };
 
 export type ExecResult = { output: string; stdout: string; stderr: string; exitCode: number };
 
