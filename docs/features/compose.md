@@ -149,6 +149,8 @@ const environment = await new DockerComposeEnvironment(composeFilePath, composeF
   .up();
 ```
 
+Values are handled [the same way as for containers](containers.md#with-environment-variables). Compose can still read a skipped key from the environment of the current process or an environment file.
+
 ### With custom project name
 
 See [project name](https://docs.docker.com/compose/project-name/).

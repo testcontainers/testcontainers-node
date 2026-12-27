@@ -234,6 +234,18 @@ describe("DockerComposeEnvironment", { timeout: 180_000 }, () => {
     expect(responseBody.ENV_VAR).toBe("ENV_VAR_VALUE");
   });
 
+  it("should convert number environment variables and skip undefined ones", async () => {
+    await using startedEnvironment = await new DockerComposeEnvironment(fixtures, "docker-compose-with-env.yml")
+      .withEnvironment({ ENV_VAR: 8080 })
+      .withEnvironment({ ENV_VAR: undefined })
+      .up();
+
+    await using container = startedEnvironment.getContainer("container-1");
+    const response = await fetch(`http://${container.getHost()}:${container.getMappedPort(8080)}/env`);
+    const responseBody = (await response.json()) as { [key: string]: string };
+    expect(responseBody.ENV_VAR).toBe("8080");
+  });
+
   it("should throw error when you get container that does not exist", async () => {
     await using startedEnvironment = await new DockerComposeEnvironment(fixtures, "docker-compose.yml").up();
 
