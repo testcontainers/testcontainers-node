@@ -24,6 +24,7 @@ For the container class, tests and docs page, start from the module closest in s
 - Validate `with*` inputs, and fail fast on half-set config (for example a username without a password) instead of waiting out the startup timeout.
 - Started-container getters call `getMappedPort()` when they're invoked. A restarted container can get different host ports.
 - Incompatible major versions (different ports, auth or startup) get separate classes, not image-tag parsing.
+- Setters that switch something on or off take an optional boolean that defaults to `true`, like `withReuse(reuse = true)`.
 - Keep it small: no getters that exist only for tests, and no speculative options.
 - Write the class following `write-code`.
 

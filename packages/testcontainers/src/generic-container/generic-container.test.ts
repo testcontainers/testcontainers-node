@@ -339,6 +339,21 @@ describe("GenericContainer", { timeout: 180_000 }, () => {
     );
   });
 
+  it("should not set default log driver when passed false", async () => {
+    await using container = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
+      .withDefaultLogDriver()
+      .withDefaultLogDriver(false)
+      .start();
+    await using unconfiguredContainer = await new GenericContainer("cristianrgreco/testcontainer:1.1.14").start();
+
+    const client = await getContainerRuntimeClient();
+    const containerInfo = await client.container.getById(container.getId()).inspect();
+    const unconfiguredContainerInfo = await client.container.getById(unconfiguredContainer.getId()).inspect();
+    expect(containerInfo.HostConfig.LogConfig).toEqual(
+      expect.objectContaining({ Type: unconfiguredContainerInfo.HostConfig.LogConfig?.Type })
+    );
+  });
+
   it("should set privileged mode", async () => {
     await using container = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
       .withPrivilegedMode()
@@ -350,6 +365,16 @@ describe("GenericContainer", { timeout: 180_000 }, () => {
     const containerInfo = await dockerContainer.inspect();
     expect(containerInfo.HostConfig.Privileged).toBe(true);
     await checkContainerIsHealthy(container);
+  });
+
+  it("should not set privileged mode when passed false", async () => {
+    await using container = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
+      .withPrivilegedMode()
+      .withPrivilegedMode(false)
+      .start();
+
+    const { exitCode } = await container.exec(["mount", "-t", "tmpfs", "tmpfs", "/mnt"]);
+    expect(exitCode).not.toBe(0);
   });
 
   it("should use pull policy", async () => {

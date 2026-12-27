@@ -34,6 +34,14 @@ describe("GenericContainer Dockerfile", { timeout: 180_000 }, () => {
 
       await checkContainerIsHealthy(startedContainer);
     });
+
+    it("should not use buildkit when passed false", async () => {
+      const context = path.resolve(fixtures, "docker-with-buildkit");
+
+      await expect(GenericContainer.fromDockerfile(context).withBuildkit().withBuildkit(false).build()).rejects.toThrow(
+        "Failed to build image"
+      );
+    });
   }
 
   it("should have a session ID label to be cleaned up by the Reaper", async () => {

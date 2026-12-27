@@ -35,6 +35,8 @@ const container = await GenericContainer
   .build();
 ```
 
+Pass a boolean to decide at runtime, for example `.withBuildkit(!process.env.CI)`.
+
 ### With a pull policy
 
 Testcontainers will automatically pull an image if it doesn't exist. This is configurable:

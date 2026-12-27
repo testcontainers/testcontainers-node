@@ -41,8 +41,8 @@ export class DockerComposeEnvironment {
     this.defaultProjectName = `testcontainers-${uuid.nextUuid()}`;
   }
 
-  public withBuild(): this {
-    this.build = true;
+  public withBuild(build = true): this {
+    this.build = build;
     return this;
   }
 
@@ -66,8 +66,8 @@ export class DockerComposeEnvironment {
     return this;
   }
 
-  public withNoRecreate(): this {
-    this.recreate = false;
+  public withNoRecreate(noRecreate = true): this {
+    this.recreate = !noRecreate;
     return this;
   }
 

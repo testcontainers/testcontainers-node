@@ -476,16 +476,13 @@ export class GenericContainer implements TestContainer {
     return this;
   }
 
-  public withDefaultLogDriver(): this {
-    this.hostConfig.LogConfig = {
-      Type: "json-file",
-      Config: {},
-    };
+  public withDefaultLogDriver(defaultLogDriver = true): this {
+    this.hostConfig.LogConfig = defaultLogDriver ? { Type: "json-file", Config: {} } : undefined;
     return this;
   }
 
-  public withPrivilegedMode(): this {
-    this.hostConfig.Privileged = true;
+  public withPrivilegedMode(privilegedMode = true): this {
+    this.hostConfig.Privileged = privilegedMode;
     return this;
   }
 
@@ -494,8 +491,8 @@ export class GenericContainer implements TestContainer {
     return this;
   }
 
-  public withReuse(): this {
-    this.reuse = true;
+  public withReuse(reuse = true): this {
+    this.reuse = reuse;
     return this;
   }
 
