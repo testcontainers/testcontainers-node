@@ -47,6 +47,26 @@ describe.each(IMAGES)("CassandraContainer (%s)", { concurrent: false, timeout: 2
     await client.shutdown();
   });
 
+  it("should start when credentials contain shell characters", async () => {
+    const username = "us;er";
+    const password = "-p&$ss 'word";
+
+    await using container = await new CassandraContainer(image).withUsername(username).withPassword(password).start();
+
+    const client = new Client({
+      contactPoints: [container.getContactPoint()],
+      localDataCenter: container.getDatacenter(),
+      credentials: { username, password },
+      keyspace: "system",
+    });
+    await client.connect();
+
+    const result = await client.execute("SELECT release_version FROM system.local");
+    expect(result.rows[0].release_version).toBe(ImageName.fromString(image).tag);
+
+    await client.shutdown();
+  });
+
   it("should set datacenter and rack", async () => {
     // customDataCenterAndRack {
     const customDataCenter = "customDC";

@@ -59,4 +59,22 @@ describe.each(IMAGES)("MongoDBContainer (%s)", { concurrent: false, timeout: 240
 
     await db.close();
   });
+
+  it.concurrent("should start when credentials contain shell characters", async () => {
+    await using container = await new MongoDBContainer(image)
+      .withUsername("us;er")
+      .withPassword("-p&$ss 'word")
+      .start();
+
+    const db = await mongoose.createConnection(container.getConnectionString(), { directConnection: true }).asPromise();
+
+    const obj = { value: 1 };
+    const collection = db.collection("test");
+    await collection.insertOne(obj);
+
+    const result = await collection.findOne({ value: 1 });
+    expect(result).toEqual(obj);
+
+    await db.close();
+  });
 });
