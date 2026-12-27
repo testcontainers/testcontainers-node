@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import type { Readable } from "node:stream";
 import AsyncLock from "async-lock";
 import type { Container, ContainerCreateOptions, ContainerInspectInfo, HostConfig } from "dockerode";
@@ -152,12 +153,41 @@ export class GenericContainer implements TestContainer {
     });
   }
 
+  private async computeReuseHash(createOpts: ContainerCreateOptions): Promise<string> {
+    const filesToCopy = await Promise.all(
+      this.filesToCopy.map(async ({ source, target, mode }) => ({
+        source,
+        target,
+        mode,
+        contentHash: hash((await fs.promises.readFile(source)).toString("base64")),
+      }))
+    );
+    return hash(
+      JSON.stringify({
+        createOpts,
+        hostConfig: this.hostConfig,
+        networkMode: this.networkMode,
+        networkAliases: this.networkAliases,
+        filesToCopy,
+        directoriesToCopy: this.directoriesToCopy,
+        contentsToCopy: this.contentsToCopy.map(({ content, target, mode }) => ({
+          target,
+          mode,
+          content:
+            typeof content === "string" ? content : Buffer.isBuffer(content) ? content.toString("base64") : undefined,
+        })),
+        archivesToCopy: this.archivesToCopy.map(({ target }) => ({ target })),
+        copyToContainerOptions: this.copyToContainerOptions,
+      })
+    );
+  }
+
   private async reuseOrStartContainer(
     client: ContainerRuntimeClient,
     createOpts: ContainerCreateOptions,
     hostConfig: HostConfig
   ) {
-    const containerHash = hash(JSON.stringify(createOpts));
+    const containerHash = await this.computeReuseHash(createOpts);
     createOpts.Labels = { ...createOpts.Labels, [LABEL_TESTCONTAINERS_CONTAINER_HASH]: containerHash };
     log.debug(`Container reuse has been enabled with hash "${containerHash}"`);
 

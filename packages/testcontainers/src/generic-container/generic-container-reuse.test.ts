@@ -184,4 +184,27 @@ describe("GenericContainer reuse", { concurrent: false, timeout: 180_000 }, () =
     expect(second.getId()).toBe(first.getId());
     await first.stop();
   });
+
+  it("should not reuse a container when hostConfig or copied content differs", async () => {
+    const label = { test: randomUuid() };
+
+    await using container1 = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
+      .withLabels(label)
+      .withExposedPorts(8080)
+      .withTmpFs({ "/data-a": "rw" })
+      .withCopyContentToContainer([{ content: "first", target: "/tmp/marker.txt" }])
+      .withReuse()
+      .start();
+
+    await using container2 = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
+      .withLabels(label)
+      .withExposedPorts(8080)
+      .withTmpFs({ "/data-b": "rw" })
+      .withCopyContentToContainer([{ content: "second", target: "/tmp/marker.txt" }])
+      .withPrivilegedMode()
+      .withReuse()
+      .start();
+
+    expect(container2.getId()).not.toBe(container1.getId());
+  });
 });
