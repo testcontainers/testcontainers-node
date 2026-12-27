@@ -47,6 +47,25 @@ describe("GenericContainer reuse", { concurrent: false, timeout: 180_000 }, () =
     ).rejects.toThrowError();
   });
 
+  it("should not reuse the container when reuse is passed false", async () => {
+    const name = `there_can_only_be_one_${randomUuid()}`;
+    await using container = await new GenericContainer("cristianrgreco/testcontainer:1.1.14")
+      .withName(name)
+      .withExposedPorts(8080)
+      .withReuse()
+      .start();
+    await checkContainerIsHealthy(container);
+
+    await expect(() =>
+      new GenericContainer("cristianrgreco/testcontainer:1.1.14")
+        .withName(name)
+        .withExposedPorts(8080)
+        .withReuse()
+        .withReuse(false)
+        .start()
+    ).rejects.toThrowError();
+  });
+
   it("should not reuse the container when TESTCONTAINERS_REUSE_ENABLE is set to false", async () => {
     vi.stubEnv("TESTCONTAINERS_REUSE_ENABLE", "false");
 

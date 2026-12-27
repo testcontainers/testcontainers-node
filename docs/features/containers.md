@@ -258,6 +258,8 @@ const container = await new GenericContainer("alpine")
   .start();
 ```
 
+Pass `false` to use the log driver configured on the docker host instead.
+
 ### With a tmpfs mount
 
 ```js
@@ -283,6 +285,8 @@ const container = await new GenericContainer("alpine")
   .withPrivilegedMode()
   .start();
 ```
+
+Pass `false` to turn it off again, for example when a module enables it.
 
 ### With security options
 
@@ -501,6 +505,14 @@ const container2 = await new GenericContainer("alpine")
   .start();
 
 expect(container1.getId()).toBe(container2.getId());
+```
+
+Pass a boolean to decide at runtime whether a container is re-used:
+
+```js
+const container = await new GenericContainer("alpine")
+  .withReuse(!process.env.CI)
+  .start();
 ```
 
 Container re-use can be enabled or disabled globally by setting the `TESTCONTAINERS_REUSE_ENABLE` environment variable to `true` or `false`.

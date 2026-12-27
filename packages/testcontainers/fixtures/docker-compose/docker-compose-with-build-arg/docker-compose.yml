@@ -1,0 +1,8 @@
+services:
+  container:
+    build:
+      context: .
+      args:
+        - ENV_VAR=${ENV_VAR}
+    ports:
+      - 8080

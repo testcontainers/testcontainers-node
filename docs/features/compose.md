@@ -105,6 +105,8 @@ const environment = await new DockerComposeEnvironment(composeFilePath, composeF
   .up();
 ```
 
+Pass a boolean to decide at runtime, for example `.withBuild(!process.env.CI)`.
+
 ### With environment file
 
 See [environment file](https://docs.docker.com/compose/environment-variables/#using-the---env-file--option).
@@ -132,6 +134,8 @@ const environment = await new DockerComposeEnvironment(composeFilePath, composeF
   .withNoRecreate()
   .up();
 ```
+
+Pass a boolean to decide at runtime, for example `.withNoRecreate(!process.env.CI)`.
 
 ### With environment
 

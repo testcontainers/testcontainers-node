@@ -43,13 +43,13 @@ export interface TestContainer {
   withNetworkMode(networkMode: string): this;
   withNetworkAliases(...networkAliases: string[]): this;
   withExtraHosts(extraHosts: ExtraHost[]): this;
-  withDefaultLogDriver(): this;
-  withPrivilegedMode(): this;
+  withDefaultLogDriver(defaultLogDriver?: boolean): this;
+  withPrivilegedMode(privilegedMode?: boolean): this;
   withPlatform(platform: string): this;
   withUser(user: string): this;
   withPullPolicy(pullPolicy: ImagePullPolicy): this;
   withIpcMode(ipcMode: string): this;
-  withReuse(): this;
+  withReuse(reuse?: boolean): this;
   withAutoCleanup(autoCleanup: boolean): this;
   withAutoRemove(autoRemove: boolean): this;
   withCopyFilesToContainer(filesToCopy: FileToCopy[]): this;

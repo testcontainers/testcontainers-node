@@ -223,6 +223,29 @@ describe("DockerComposeEnvironment", { timeout: 180_000 }, () => {
     );
   });
 
+  if (!process.env.CI_PODMAN) {
+    it("should not re-build the Dockerfiles when build is passed false", async () => {
+      const buildFixtures = path.resolve(fixtures, "docker-compose-with-build-arg");
+      const projectName = `custom-${randomUuid()}`;
+      await using _ = await new DockerComposeEnvironment(buildFixtures, "docker-compose.yml")
+        .withProjectName(projectName)
+        .withEnvironment({ ENV_VAR: "first" })
+        .up();
+
+      await using startedEnvironment = await new DockerComposeEnvironment(buildFixtures, "docker-compose.yml")
+        .withProjectName(projectName)
+        .withEnvironment({ ENV_VAR: "second" })
+        .withBuild()
+        .withBuild(false)
+        .up();
+
+      const container = startedEnvironment.getContainer("container-1");
+      const response = await fetch(`http://${container.getHost()}:${container.getMappedPort(8080)}/env`);
+      const responseBody = (await response.json()) as { [key: string]: string };
+      expect(responseBody.ENV_VAR).toBe("first");
+    });
+  }
+
   it("should bind environment variables to the docker compose file", async () => {
     await using startedEnvironment = await new DockerComposeEnvironment(fixtures, "docker-compose-with-env.yml")
       .withEnvironment({ ENV_VAR: "ENV_VAR_VALUE" })
@@ -265,6 +288,26 @@ describe("DockerComposeEnvironment", { timeout: 180_000 }, () => {
       .withEnvironment({ CONTAINER_NAME: `custom_container_name_${randomUuid()}` })
       .withNoRecreate()
       .up();
+  });
+
+  it("should recreate the containers when no recreate is passed false", async () => {
+    const projectName = `custom-${randomUuid()}`;
+    await using _ = await new DockerComposeEnvironment(fixtures, "docker-compose-with-env.yml")
+      .withProjectName(projectName)
+      .withEnvironment({ ENV_VAR: "first" })
+      .up();
+
+    await using startedEnvironment = await new DockerComposeEnvironment(fixtures, "docker-compose-with-env.yml")
+      .withProjectName(projectName)
+      .withEnvironment({ ENV_VAR: "second" })
+      .withNoRecreate()
+      .withNoRecreate(false)
+      .up();
+
+    const container = startedEnvironment.getContainer("container-1");
+    const response = await fetch(`http://${container.getHost()}:${container.getMappedPort(8080)}/env`);
+    const responseBody = (await response.json()) as { [key: string]: string };
+    expect(responseBody.ENV_VAR).toBe("second");
   });
 
   it("should load .env if no environment file option given", async () => {

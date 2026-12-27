@@ -45,8 +45,8 @@ export class GenericContainerBuilder {
     return this;
   }
 
-  public withBuildkit(): this {
-    this.buildkit = true;
+  public withBuildkit(buildkit = true): this {
+    this.buildkit = buildkit;
     return this;
   }
 
