@@ -32,6 +32,6 @@
     "testcontainers": "^12.2.4"
   },
   "devDependencies": {
-    "mariadb": "3.5.5"
+    "mariadb": "3.5.6"
   }
 }

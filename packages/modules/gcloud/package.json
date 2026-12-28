@@ -41,12 +41,12 @@
     "testcontainers": "^12.2.4"
   },
   "devDependencies": {
-    "@google-cloud/bigquery": "^9.7.1",
-    "@google-cloud/datastore": "^11.4.0",
-    "@google-cloud/pubsub": "^6.5.0",
+    "@google-cloud/bigquery": "^9.7.2",
+    "@google-cloud/datastore": "^11.4.2",
+    "@google-cloud/pubsub": "^6.5.2",
     "@google-cloud/spanner": "^9.1.1",
-    "@google-cloud/storage": "^8.4.0",
-    "firebase-admin": "14.6.0",
-    "msw": "^3.0.10"
+    "@google-cloud/storage": "^9.1.0",
+    "firebase-admin": "14.7.0",
+    "msw": "^3.0.12"
   }
 }

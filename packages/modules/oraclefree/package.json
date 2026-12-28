@@ -33,7 +33,7 @@
     "testcontainers": "^12.2.4"
   },
   "devDependencies": {
-    "@types/oracledb": "^26.0.1",
+    "@types/oracledb": "^26.1.0",
     "oracledb": "^26.1.0"
   }
 }
