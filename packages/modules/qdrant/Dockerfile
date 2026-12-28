@@ -1,1 +1,1 @@
-FROM qdrant/qdrant:v1.20.4
+FROM qdrant/qdrant:v1.21.0

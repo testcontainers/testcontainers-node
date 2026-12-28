@@ -1,1 +1,1 @@
-FROM ollama/ollama:0.40.23
+FROM ollama/ollama:0.40.26
