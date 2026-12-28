@@ -111,7 +111,7 @@ export class PostgreSqlContainer extends GenericContainer {
     });
     if (this.sslConfig) {
       const command = this.createOpts.Cmd;
-      if (!command || command[0] === "postgres") {
+      if (!command || command[0] === "postgres" || command[0]?.startsWith("-")) {
         this.withCommand([
           ...(command ?? ["postgres"]),
           "-c",
