@@ -7,9 +7,10 @@ import byline from "byline";
 import type Dockerode from "dockerode";
 import type { ImageBuildOptions, ImageInspectInfo } from "dockerode";
 import tar from "tar-fs";
-import { buildLog, log, pullLog } from "../../../common";
+import { buildLog, log } from "../../../common";
 import { getAuthConfig } from "../../auth/get-auth-config";
 import type { ImageName } from "../../image-name";
+import { consumePullStream } from "../../utils/consume-pull-stream";
 import type { ImageClient } from "./image-client";
 
 export class DockerImageClient implements ImageClient {
@@ -144,14 +145,7 @@ export class DockerImageClient implements ImageClient {
         authconfig,
         platform: opts?.platform,
       });
-      await new Promise<void>((resolve) => {
-        byline(stream).on("data", (line) => {
-          if (pullLog.enabled()) {
-            pullLog.trace(line, { imageName: imageName.string });
-          }
-        });
-        stream.on("end", resolve);
-      });
+      await consumePullStream(stream, imageName);
       log.debug(`Pulled image "${imageName.string}"`);
     } catch (err) {
       log.error(`Failed to pull image "${imageName.string}": ${err}`);
