@@ -73,6 +73,7 @@ nav:
       - Kafka: modules/kafka.md
       - KurrentDB: modules/kurrentdb.md
       - Localstack: modules/localstack.md
+      - Mailpit: modules/mailpit.md
       - MariaDB: modules/mariadb.md
       - MinIO: modules/minio.md
       - Mockserver: modules/mockserver.md
