@@ -162,6 +162,33 @@ describe.each(IMAGES)("PostgreSqlContainer (%s)", { concurrent: false, timeout: 
     // }
   });
 
+  it.concurrent("should connect with SSL when the command starts with a flag", async () => {
+    await using container = await new PostgreSqlContainer(image)
+      .withSSL(SSL_SERVER_CERT, SSL_SERVER_KEY)
+      .withCommand(["-c", "fsync=off"])
+      .start();
+
+    const client = new Client({
+      host: container.getHost(),
+      port: container.getPort(),
+      database: container.getDatabase(),
+      user: container.getUsername(),
+      password: container.getPassword(),
+      ssl: {
+        rejectUnauthorized: false,
+      },
+    });
+    await client.connect();
+
+    const ssl = await client.query("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()");
+    expect(ssl.rows[0]).toEqual({ ssl: true });
+
+    const fsync = await client.query("SHOW fsync");
+    expect(fsync.rows[0]).toEqual({ fsync: "off" });
+
+    await client.end();
+  });
+
   it.concurrent("should validate SSL certificate paths", () => {
     const container = new PostgreSqlContainer(image);
 
