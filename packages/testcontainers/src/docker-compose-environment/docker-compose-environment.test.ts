@@ -40,6 +40,58 @@ describe("DockerComposeEnvironment", { timeout: 180_000 }, () => {
     await checkEnvironmentContainerIsHealthy(startedEnvironment, name);
   });
 
+  it("should address a custom container by its Compose service name", async () => {
+    const name = `custom_container_name_${randomUuid()}`;
+    await using environment = await new DockerComposeEnvironment(fixtures, "docker-compose-service-names.yml")
+      .withEnvironment({ CONTAINER_NAME: name })
+      .up(["db"]);
+
+    expect(environment.getContainer("db")).toBe(environment.getContainer(name));
+  });
+
+  it("should apply a wait strategy registered under a service with a custom container name", async () => {
+    const name = `custom_container_name_${randomUuid()}`;
+    await expect(async () => {
+      await using _ = await new DockerComposeEnvironment(fixtures, "docker-compose-service-names.yml")
+        .withEnvironment({ CONTAINER_NAME: name })
+        .withWaitStrategy("db", Wait.forLogMessage("unexpected").withStartupTimeout(1000))
+        .up(["db"]);
+    }).rejects.toThrow('Log message "unexpected" not received after 1000ms');
+    expect(await getRunningContainerNames()).not.toContain(name);
+  });
+
+  it("should resolve the requested replica for waits and lookups", async () => {
+    const wait = Wait.forLogMessage("Listening on port 8080");
+    const waitUntilReady = vi.spyOn(wait, "waitUntilReady");
+    await using environment = await new DockerComposeEnvironment(fixtures, "docker-compose-service-names.yml")
+      .withWaitStrategy("worker", wait, 2)
+      .up(["worker"]);
+
+    expect(environment.getContainer("worker")).toBe(environment.getContainer("worker-1"));
+    expect(environment.getContainer("worker", 2)).toBe(environment.getContainer("worker-2"));
+    expect(waitUntilReady.mock.calls.map(([container]) => container.id)).toEqual([
+      environment.getContainer("worker", 2).getId(),
+    ]);
+    expect(() => environment.getContainer("worker", 3)).toThrow(/worker/);
+  });
+
+  it("should keep container names ahead of service names when they match", async () => {
+    const project = `testcontainers-${randomUuid()}`;
+    const wait = Wait.forLogMessage("Listening on port 8080");
+    const waitUntilReady = vi.spyOn(wait, "waitUntilReady");
+    await using environment = await new DockerComposeEnvironment(fixtures, "docker-compose-service-names.yml")
+      .withProjectName(project)
+      .withEnvironment({ CONTAINER_NAME: `${project}-worker` })
+      .withWaitStrategy("worker", wait)
+      .up();
+
+    expect(environment.getContainer("worker")).toBe(environment.getContainer("db"));
+    expect(environment.getContainer("worker", 1)).toBe(environment.getContainer("worker-1"));
+    expect(waitUntilReady.mock.calls.map(([container]) => container.id)).toEqual([
+      environment.getContainer("db").getId(),
+    ]);
+  });
+
   if (!process.env.CI_PODMAN) {
     it("should work with buildkit", async () => {
       const buildkitFixtures = path.resolve(fixtures, "docker-compose-with-buildkit");

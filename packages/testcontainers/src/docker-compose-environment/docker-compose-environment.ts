@@ -15,10 +15,11 @@ import { type ImagePullPolicy, PullPolicy } from "../utils/pull-policy";
 import { selectWaitStrategy } from "../wait-strategies/utils/wait-strategy-selector";
 import { waitForContainer } from "../wait-strategies/wait-for-container";
 import type { WaitStrategy } from "../wait-strategies/wait-strategy";
+import { composeContainerReference } from "./compose-container-reference";
 import { StartedDockerComposeEnvironment } from "./started-docker-compose-environment";
 
 export class DockerComposeEnvironment {
-  private readonly composeFilePath: string;
+  private readonly composeDirectory: string;
   private readonly composeFiles: string | string[];
   private readonly defaultProjectName: string;
 
@@ -31,12 +32,12 @@ export class DockerComposeEnvironment {
   private environment: Environment = {};
   private pullPolicy: ImagePullPolicy = PullPolicy.defaultPolicy();
   private defaultWaitStrategy: WaitStrategy | undefined;
-  private readonly waitStrategy: { [containerName: string]: WaitStrategy } = {};
+  private readonly waitStrategies = new Map<string, WaitStrategy>();
   private startupTimeoutMs?: number;
   private clientOptions: Partial<ComposeOptions> = {};
 
-  constructor(composeFilePath: string, composeFiles: string | string[], uuid: Uuid = new RandomUuid()) {
-    this.composeFilePath = composeFilePath;
+  constructor(composeDirectory: string, composeFiles: string | string[], uuid: Uuid = new RandomUuid()) {
+    this.composeDirectory = composeDirectory;
     this.composeFiles = composeFiles;
     this.defaultProjectName = `testcontainers-${uuid.nextUuid()}`;
   }
@@ -81,8 +82,8 @@ export class DockerComposeEnvironment {
     return this;
   }
 
-  public withWaitStrategy(containerName: string, waitStrategy: WaitStrategy): this {
-    this.waitStrategy[containerName] = waitStrategy;
+  public withWaitStrategy(name: string, waitStrategy: WaitStrategy, replica?: number): this {
+    this.waitStrategies.set(composeContainerReference(name, replica), waitStrategy);
     return this;
   }
 
@@ -120,7 +121,7 @@ export class DockerComposeEnvironment {
 
     const options = {
       ...remainingClientOptions,
-      filePath: this.composeFilePath,
+      filePath: this.composeDirectory,
       files: this.composeFiles,
       projectName,
     };
@@ -200,37 +201,54 @@ export class DockerComposeEnvironment {
     );
     log.info(`Started containers "${startedContainerNames.join('", "')}"`);
 
-    const startedContainerNameSet = new Set(
-      startedContainers.map((startedContainer) =>
-        parseComposeContainerName(options.projectName, startedContainer.Names[0])
+    const namedContainers = startedContainers.map((container) => ({
+      container,
+      name: parseComposeContainerName(options.projectName, container.Names[0]),
+    }));
+    const names = new Map(namedContainers.map(({ name }) => [name, name]));
+    for (const { name, container } of namedContainers) {
+      const service = container.Labels["com.docker.compose.service"];
+      const replica = Number(container.Labels["com.docker.compose.container-number"]);
+      if (service && Number.isInteger(replica) && replica > 0) {
+        names.set(composeContainerReference(service, replica), name);
+        // Keep an existing container-name lookup when it also names a different service.
+        if (replica === 1 && !names.has(service)) {
+          names.set(service, name);
+        }
+      }
+    }
+
+    const waits = new Map<string, WaitStrategy>();
+    const unused: string[] = [];
+    for (const [reference, strategy] of this.waitStrategies) {
+      const name = names.get(reference);
+      if (name !== undefined) {
+        waits.set(name, strategy);
+      } else {
+        unused.push(reference);
+      }
+    }
+    if (unused.length > 0) {
+      log.warn(`No containers were started for the configured wait strategy names: "${unused.join('", "')}".`);
+    }
+
+    const containers = await Promise.all(
+      namedContainers.map(({ name, container }) =>
+        this.toStartedGenericContainer(client, options, container, name, waits.get(name))
       )
     );
-    this.warnForUnusedWaitStrategies(startedContainerNameSet);
-
-    return (
-      await Promise.all(
-        startedContainers.map((startedContainer) => this.toStartedGenericContainer(client, options, startedContainer))
-      )
-    ).reduce<{ [containerName: string]: StartedGenericContainer }>((map, startedGenericContainer) => {
-      // defineProperty rather than assignment: a container named "__proto__" would otherwise
-      // set the prototype instead of creating an own property.
-      Object.defineProperty(map, startedGenericContainer.getName(), {
-        value: startedGenericContainer,
-        writable: true,
-        enumerable: true,
-        configurable: true,
-      });
-      return map;
-    }, {});
+    const byName = Object.fromEntries(containers.map((container) => [container.getName(), container]));
+    return Object.fromEntries(Array.from(names, ([reference, name]) => [reference, byName[name]]));
   }
 
   private async toStartedGenericContainer(
     client: ContainerRuntimeClient,
     options: ComposeOptions,
-    startedContainer: ContainerInfo
+    startedContainer: ContainerInfo,
+    containerName: string,
+    configuredWait: WaitStrategy | undefined
   ): Promise<StartedGenericContainer> {
     const container = client.container.getById(startedContainer.Id);
-    const containerName = parseComposeContainerName(options.projectName, startedContainer.Names[0]);
 
     const inspectResult = await client.container.inspect(container);
     const mappedInspectResult = mapInspectResult(inspectResult);
@@ -238,7 +256,7 @@ export class DockerComposeEnvironment {
     const waitStrategy = await selectWaitStrategy({
       client,
       inspectResult,
-      waitStrategy: this.waitStrategy[containerName] ?? this.defaultWaitStrategy,
+      waitStrategy: configuredWait ?? this.defaultWaitStrategy,
     });
     if (this.startupTimeoutMs !== undefined) {
       waitStrategy.withStartupTimeout(this.startupTimeoutMs);
@@ -270,16 +288,5 @@ export class DockerComposeEnvironment {
       waitStrategy,
       true
     );
-  }
-
-  private warnForUnusedWaitStrategies(startedContainerNames: Set<string>): void {
-    const unusedWaitStrategyContainerNames = Object.keys(this.waitStrategy).filter(
-      (configuredContainerName) => !startedContainerNames.has(configuredContainerName)
-    );
-    if (unusedWaitStrategyContainerNames.length > 0) {
-      log.warn(
-        `No containers were started for the configured wait strategy names: "${unusedWaitStrategyContainerNames.join('", "')}". Wait strategies are matched against container names (for example "redis-1"), not service names.`
-      );
-    }
   }
 }

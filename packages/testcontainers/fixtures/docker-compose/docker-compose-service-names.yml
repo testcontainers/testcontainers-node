@@ -1,0 +1,10 @@
+services:
+  db:
+    image: cristianrgreco/testcontainer:1.1.14
+    container_name: ${CONTAINER_NAME:-custom-db}
+    network_mode: none
+  worker:
+    image: cristianrgreco/testcontainer:1.1.14
+    network_mode: none
+    deploy:
+      replicas: 2
