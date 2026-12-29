@@ -33,3 +33,9 @@ Choose an image from the [container registry](https://hub.docker.com/_/mysql) an
 <!--codeinclude-->
 [](../../packages/modules/mysql/src/mysql-container.test.ts) inside_block:mysqlUriConnect
 <!--/codeinclude-->
+
+### With init scripts
+
+<!--codeinclude-->
+[](../../packages/modules/mysql/src/mysql-container.test.ts) inside_block:mysqlInitScripts
+<!--/codeinclude-->
