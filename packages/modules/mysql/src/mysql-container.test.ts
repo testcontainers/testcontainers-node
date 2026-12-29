@@ -1,8 +1,11 @@
+import path from "node:path";
 import { createConnection } from "mysql2/promise";
 import { getImage } from "../../../testcontainers/src/utils/test-helper";
 import { MySqlContainer } from "./mysql-container";
 
 const IMAGES = ["mysql:8.4.13", "mysql:9.7.4", getImage(__dirname)];
+const CREATE_TABLE_SCRIPT = path.resolve(__dirname, "test-init-scripts/z-create-table.sql");
+const INSERT_ROWS_SCRIPT = path.resolve(__dirname, "test-init-scripts/a-insert-rows.sql");
 
 describe.each(IMAGES)("MySqlContainer (%s)", { concurrent: false, timeout: 240_000 }, (image) => {
   it.concurrent("should connect and execute query", async () => {
@@ -70,6 +73,38 @@ describe.each(IMAGES)("MySqlContainer (%s)", { concurrent: false, timeout: 240_0
 
     await client.end();
     // }
+  });
+
+  it.concurrent("should run init scripts in the order given", async () => {
+    // mysqlInitScripts {
+    await using container = await new MySqlContainer(image)
+      .withInitScripts(CREATE_TABLE_SCRIPT, INSERT_ROWS_SCRIPT)
+      .start();
+
+    const client = await createConnection({
+      host: container.getHost(),
+      port: container.getPort(),
+      database: container.getDatabase(),
+      user: container.getUsername(),
+      password: container.getUserPassword(),
+      allowPublicKeyRetrieval: true,
+    });
+
+    const [rows] = await client.execute("SELECT name FROM items");
+    expect(rows).toEqual([{ name: "first" }]);
+
+    await client.end();
+    // }
+  });
+
+  it.concurrent("should keep the order of init scripts across calls", async () => {
+    await using container = await new MySqlContainer(image)
+      .withInitScripts(CREATE_TABLE_SCRIPT)
+      .withInitScripts(INSERT_ROWS_SCRIPT)
+      .start();
+
+    const result = await container.executeQuery("SELECT name FROM items", ["--database", container.getDatabase()]);
+    expect(result).toEqual(expect.stringContaining("name\nfirst\n"));
   });
 
   // mysqlSetUsername {

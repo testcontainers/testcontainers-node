@@ -1,12 +1,15 @@
+import path from "node:path";
 import { AbstractStartedContainer, GenericContainer, type StartedTestContainer } from "testcontainers";
 
 const MYSQL_PORT = 3306;
+const MYSQL_INIT_SCRIPTS_PATH = "/docker-entrypoint-initdb.d";
 
 export class MySqlContainer extends GenericContainer {
   private database = "test";
   private username = "test";
   private userPassword = "test";
   private rootPassword = "test";
+  private initScriptCount = 0;
 
   constructor(image: string) {
     super(image);
@@ -31,6 +34,15 @@ export class MySqlContainer extends GenericContainer {
   public withUserPassword(userPassword: string): this {
     this.userPassword = userPassword;
     return this;
+  }
+
+  public withInitScripts(...paths: string[]): this {
+    return this.withCopyFilesToContainer(
+      paths.map((source) => {
+        const order = String(this.initScriptCount++).padStart(3, "0");
+        return { source, target: `${MYSQL_INIT_SCRIPTS_PATH}/${order}-${path.basename(source)}` };
+      })
+    );
   }
 
   public override async start(): Promise<StartedMySqlContainer> {
