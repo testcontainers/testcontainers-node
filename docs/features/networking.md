@@ -26,8 +26,11 @@ const container = await new GenericContainer("alpine")
   .withNetwork(network)
   .start();
 
-const networkIpAddress = container.getIpAddress(network.getName());
+const networkIpAddress = container.getIpAddress(network);
+const networkId = container.getNetworkId(network);
 ```
+
+Both methods take a started network or a network name, and throw if the container is not connected to it.
 
 ### With network mode
 

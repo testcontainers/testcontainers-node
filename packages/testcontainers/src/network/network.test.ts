@@ -58,6 +58,6 @@ describe("Network", { timeout: 180_000 }, () => {
       .withNetwork(network)
       .start();
 
-    expect(container.getIpAddress(network.getName())).toEqual(expect.stringMatching(/^\d+\.\d+\.\d+\.\d+$/));
+    expect(container.getIpAddress(network)).toEqual(expect.stringMatching(/^\d+\.\d+\.\d+\.\d+$/));
   });
 });
