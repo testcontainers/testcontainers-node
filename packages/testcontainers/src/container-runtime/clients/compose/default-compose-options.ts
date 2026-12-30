@@ -23,7 +23,8 @@ export function defaultComposeOptions(
         }
       : undefined,
     cwd: options.filePath,
-    config: options.files,
+    config: options.definition === undefined ? options.files : undefined,
+    configAsString: options.definition,
     composeOptions: options.composeOptions,
     commandOptions: options.commandOptions,
     env: {

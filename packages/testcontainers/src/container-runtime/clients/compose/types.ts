@@ -3,6 +3,7 @@ import type { Logger } from "../../../common";
 export type ComposeOptions = {
   filePath: string;
   files: string | string[];
+  definition?: string;
   projectName: string;
   commandOptions?: string[];
   composeOptions?: string[];

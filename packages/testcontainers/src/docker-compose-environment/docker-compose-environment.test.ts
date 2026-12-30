@@ -31,6 +31,66 @@ describe("DockerComposeEnvironment", { timeout: 180_000 }, () => {
     );
   });
 
+  it("should start an environment from a definition object", async () => {
+    await using startedEnvironment = await DockerComposeEnvironment.fromDefinition({
+      services: {
+        container: { image: "cristianrgreco/testcontainer:1.1.14", ports: ["8080"] },
+      },
+    }).up();
+
+    await checkEnvironmentContainerIsHealthy(startedEnvironment, "container-1");
+  });
+
+  it("should start an environment from a YAML definition", async () => {
+    const definition = `
+services:
+  container:
+    image: cristianrgreco/testcontainer:1.1.14
+    ports:
+      - 8080
+`;
+
+    await using startedEnvironment = await DockerComposeEnvironment.fromDefinition(definition).up();
+
+    await checkEnvironmentContainerIsHealthy(startedEnvironment, "container-1");
+  });
+
+  it("should resolve a definition against the given directory", async () => {
+    const directory = path.resolve(fixtures, "docker-compose-with-env-file");
+    const definition = {
+      services: {
+        container: {
+          image: "cristianrgreco/testcontainer:1.1.14",
+          ports: ["8080"],
+          environment: ["ENV_VAR=$ENV_VAR"],
+        },
+      },
+    };
+
+    await using startedEnvironment = await DockerComposeEnvironment.fromDefinition(definition, directory).up();
+
+    await using container = startedEnvironment.getContainer("container-1");
+    const response = await fetch(`http://${container.getHost()}:${container.getMappedPort(8080)}/env`);
+    const responseBody = (await response.json()) as { [key: string]: string };
+    expect(responseBody.ENV_VAR).toBe("default");
+  });
+
+  it("should stop and down an environment started from a definition", async () => {
+    const startedEnvironment = await DockerComposeEnvironment.fromDefinition({
+      services: {
+        container: { image: "cristianrgreco/testcontainer:1.1.14", ports: ["8080"] },
+      },
+    }).up();
+    const containerId = startedEnvironment.getContainer("container-1").getId();
+
+    const stoppedEnvironment = await startedEnvironment.stop();
+    await stoppedEnvironment.down();
+
+    const client = await getContainerRuntimeClient();
+    const containerIds = (await client.container.list()).map((container) => container.Id);
+    expect(containerIds).not.toContain(containerId);
+  });
+
   it("should start container with a given name", async () => {
     const name = `custom_container_name_${randomUuid()}`;
     await using startedEnvironment = await new DockerComposeEnvironment(fixtures, "docker-compose-with-name.yml")
