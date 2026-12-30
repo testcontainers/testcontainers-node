@@ -4,6 +4,7 @@ import type Dockerode from "dockerode";
 import type { ContainerInspectInfo } from "dockerode";
 import { log } from "../common";
 import { type ContainerRuntimeClient, getContainerRuntimeClient } from "../container-runtime";
+import type { StartedNetwork } from "../network/network";
 // biome-ignore lint/suspicious/noImportCycles: Ryuk and sshd run as GenericContainers; only dereferenced at runtime
 import { getReaper } from "../reaper/reaper";
 import type { RestartOptions, StartedTestContainer, StopOptions, StoppedTestContainer } from "../test-container";
@@ -166,27 +167,27 @@ export class StartedGenericContainer implements StartedTestContainer {
   }
 
   public getNetworkNames(): string[] {
-    return Object.keys(this.getNetworkSettings());
+    return Object.keys(this.inspectResult.NetworkSettings.Networks);
   }
 
-  public getNetworkId(networkName: string): string {
-    return this.getNetworkSettings()[networkName].networkId;
+  public getNetworkId(network: string | StartedNetwork): string {
+    return this.getNetworkSettings(network).NetworkID;
   }
 
-  public getIpAddress(networkName: string): string {
-    return this.getNetworkSettings()[networkName].ipAddress;
+  public getIpAddress(network: string | StartedNetwork): string {
+    return this.getNetworkSettings(network).IPAddress;
   }
 
-  private getNetworkSettings() {
-    return Object.fromEntries(
-      Object.entries(this.inspectResult.NetworkSettings.Networks).map(([networkName, network]) => [
-        networkName,
-        {
-          networkId: network.NetworkID,
-          ipAddress: network.IPAddress,
-        },
-      ])
-    );
+  private getNetworkSettings(network: string | StartedNetwork) {
+    const networkName = typeof network === "string" ? network : network.getName();
+    const networks = this.inspectResult.NetworkSettings.Networks;
+    if (!Object.hasOwn(networks, networkName)) {
+      const connectedNetworks = this.getNetworkNames().join(", ") || "none";
+      throw new Error(
+        `Container "${this.getId()}" is not connected to network "${networkName}". Connected networks: ${connectedNetworks}`
+      );
+    }
+    return networks[networkName];
   }
 
   public async copyFilesToContainer(filesToCopy: FileToCopy[]): Promise<void> {

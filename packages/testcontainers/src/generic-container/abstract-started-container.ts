@@ -1,4 +1,5 @@
 import type { Readable } from "node:stream";
+import type { StartedNetwork } from "../network/network";
 import type { RestartOptions, StartedTestContainer, StopOptions, StoppedTestContainer } from "../test-container";
 import type {
   CommitOptions,
@@ -77,12 +78,12 @@ export class AbstractStartedContainer implements StartedTestContainer {
     return this.startedTestContainer.getNetworkNames();
   }
 
-  public getNetworkId(networkName: string): string {
-    return this.startedTestContainer.getNetworkId(networkName);
+  public getNetworkId(network: string | StartedNetwork): string {
+    return this.startedTestContainer.getNetworkId(network);
   }
 
-  public getIpAddress(networkName: string): string {
-    return this.startedTestContainer.getIpAddress(networkName);
+  public getIpAddress(network: string | StartedNetwork): string {
+    return this.startedTestContainer.getIpAddress(network);
   }
 
   public async copyFilesToContainer(filesToCopy: FileToCopy[]): Promise<void> {

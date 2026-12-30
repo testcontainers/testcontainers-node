@@ -87,8 +87,8 @@ export interface StartedTestContainer extends AsyncDisposable {
   getLabels(): Labels;
   getId(): string;
   getNetworkNames(): string[];
-  getNetworkId(networkName: string): string;
-  getIpAddress(networkName: string): string;
+  getNetworkId(network: string | StartedNetwork): string;
+  getIpAddress(network: string | StartedNetwork): string;
   copyArchiveFromContainer(path: string): Promise<NodeJS.ReadableStream>;
   copyArchiveToContainer(tar: Readable, target?: string, options?: CopyToContainerOptions): Promise<void>;
   copyDirectoriesToContainer(directoriesToCopy: DirectoryToCopy[]): Promise<void>;
