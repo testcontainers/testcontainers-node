@@ -54,7 +54,6 @@ export class LogWaitStrategy extends AbstractWaitStrategy {
 
       byline(stream)
         .on("data", lineProcessor)
-        .on("err", lineProcessor)
         .on("end", () => {
           stream.destroy();
           clearTimeout(timeout);

@@ -245,9 +245,9 @@ export class DockerComposeEnvironment {
     }
 
     if (containerLog.enabled()) {
-      (await client.container.logs(container))
-        .on("data", (data) => containerLog.trace(`${containerName}: ${data.trim()}`))
-        .on("err", (data) => containerLog.error(`${containerName}: ${data.trim()}`));
+      (await client.container.logs(container)).on("data", (data) =>
+        containerLog.trace(`${containerName}: ${data.trim()}`)
+      );
     }
 
     try {

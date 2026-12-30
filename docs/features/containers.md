@@ -729,7 +729,6 @@ const container = await new GenericContainer("alpine").start();
 
 (await container.logs())
   .on("data", line => console.log(line))
-  .on("err", line => console.error(line))
   .on("end", () => console.log("Stream closed"));
 ```
 
@@ -739,10 +738,19 @@ Or a consumer can be provided before start. This is useful for example if your c
 const container = await new GenericContainer("alpine")
   .withLogConsumer(stream => {
     stream.on("data", line => console.log(line));
-    stream.on("err", line => console.error(line));
     stream.on("end", () => console.log("Stream closed"));
   })
   .start();
+```
+
+Both `stdout` and `stderr` are emitted on the `"data"` event. To read only one stream from a started container, pass `stdout` or `stderr` options (at least one must be `true`):
+
+```js
+(await container.logs({ stdout: true, stderr: false }))
+  .on("data", line => console.log(line));
+
+(await container.logs({ stdout: false, stderr: true }))
+  .on("data", line => console.error(line));
 ```
 
 When the container is restarted, the stream ends and the consumer is called again with a new stream for the restarted container's logs.

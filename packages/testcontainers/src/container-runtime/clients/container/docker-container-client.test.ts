@@ -1,9 +1,16 @@
 import { once } from "node:events";
 import { PassThrough, type Readable } from "node:stream";
-import type Dockerode from "dockerode";
+import Dockerode from "dockerode";
 import { DockerContainerClient } from "./docker-container-client";
 
-describe("DockerContainerClient", () => {
+function encodeDockerFrame(streamType: 1 | 2, payload: Buffer): Buffer {
+  const header = Buffer.alloc(8);
+  header.writeUInt8(streamType, 0);
+  header.writeUInt32BE(payload.length, 4);
+  return Buffer.concat([header, payload]);
+}
+
+describe("DockerContainerClient", { concurrent: false }, () => {
   describe("logs", () => {
     it("should destroy the Docker stream when the consumer closes the log stream", async () => {
       const actualLogStream = new PassThrough();
@@ -23,6 +30,83 @@ describe("DockerContainerClient", () => {
 
       await vi.waitFor(() => expect(actualLogStream.destroyed).toBe(true));
     });
+
+    it.each([
+      { opts: undefined, expected: { stdout: true, stderr: true } },
+      { opts: { stdout: true, stderr: true }, expected: { stdout: true, stderr: true } },
+      { opts: { stdout: true, stderr: false }, expected: { stdout: true, stderr: false } },
+      { opts: { stdout: false, stderr: true }, expected: { stdout: false, stderr: true } },
+      { opts: { stdout: false }, expected: { stdout: false, stderr: true } },
+      { opts: { stderr: false }, expected: { stdout: true, stderr: false } },
+    ])("should forward stdout/stderr options $opts as $expected", async ({ opts, expected }) => {
+      const actualLogStream = new PassThrough();
+      const logs = vi.fn(async () => actualLogStream);
+      const container = { id: "container-id", logs };
+      const dockerode = { modem: { demuxStream: vi.fn() } } as unknown as Dockerode;
+      const client = new DockerContainerClient(dockerode);
+
+      const stream = await client.logs(container as unknown as Dockerode.Container, opts);
+      await vi.waitFor(() => expect(logs).toHaveBeenCalledOnce());
+      expect(logs).toHaveBeenCalledWith({
+        follow: true,
+        stdout: expected.stdout,
+        stderr: expected.stderr,
+        tail: -1,
+        since: 0,
+      });
+      stream.destroy();
+    });
+
+    it("should reject when both stdout and stderr are false without calling Docker", async () => {
+      const logs = vi.fn();
+      const container = { id: "container-id", logs };
+      const dockerode = { modem: { demuxStream: vi.fn() } } as unknown as Dockerode;
+      const client = new DockerContainerClient(dockerode);
+
+      await expect(
+        client.logs(container as unknown as Dockerode.Container, { stdout: false, stderr: false })
+      ).rejects.toThrow("At least one of stdout or stderr must be enabled");
+      expect(logs).not.toHaveBeenCalled();
+    });
+
+    it.each([1, 3, 7, 8, 13, 1024])(
+      "should emit all stdout and stderr frames on data without emitting err (chunk size %i)",
+      async (chunkSize) => {
+        const frames: Array<[1 | 2, string]> = [
+          [1, "stdout-1\n"],
+          [2, "stderr-1\n"],
+          [1, ""],
+          [2, "utf8-é-🚀\n"],
+          [1, "stdout-final\n"],
+        ];
+        const framed = Buffer.concat(frames.map(([type, text]) => encodeDockerFrame(type, Buffer.from(text, "utf8"))));
+        const expected = frames.map(([, text]) => text).join("");
+
+        const actualLogStream = new PassThrough();
+        const container = { id: "container-id", logs: vi.fn(async () => actualLogStream) };
+        const client = new DockerContainerClient(new Dockerode());
+
+        const stream = await client.logs(container as unknown as Dockerode.Container);
+        let received = "";
+        const errEvents: unknown[] = [];
+        stream.on("data", (chunk) => {
+          received += String(chunk);
+        });
+        stream.on("err", (chunk) => errEvents.push(chunk));
+
+        const ended = once(stream, "end");
+        await vi.waitFor(() => expect(container.logs).toHaveBeenCalledOnce());
+
+        for (let i = 0; i < framed.length; i += chunkSize) {
+          actualLogStream.write(framed.subarray(i, i + chunkSize));
+        }
+        actualLogStream.end();
+
+        await ended;
+        expect(received).toBe(expected);
+        expect(errEvents).toEqual([]);
+      }
+    );
   });
 
   describe("exec", () => {

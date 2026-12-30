@@ -173,14 +173,20 @@ export class DockerContainerClient implements ContainerClient {
   logs(container: Container, opts?: ContainerLogsOptions): Promise<Readable> {
     log.debug(`Fetching container logs...`, { containerId: container.id });
 
+    const stdout = opts?.stdout ?? true;
+    const stderr = opts?.stderr ?? true;
+    if (!stdout && !stderr) {
+      return Promise.reject(new Error("At least one of stdout or stderr must be enabled"));
+    }
+
     const proxyStream = new PassThrough();
     proxyStream.setEncoding("utf8");
 
     container
       .logs({
         follow: true,
-        stdout: true,
-        stderr: true,
+        stdout,
+        stderr,
         tail: opts?.tail ?? -1,
         since: opts?.since ?? 0,
       })
