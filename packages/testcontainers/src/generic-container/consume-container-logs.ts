@@ -14,8 +14,8 @@ export async function consumeContainerLogs(
   }
 
   if (containerLog.enabled()) {
-    (await client.container.logs(container, { since }))
-      .on("data", (data) => containerLog.trace(data.trim(), { containerId: container.id }))
-      .on("err", (data) => containerLog.error(data.trim(), { containerId: container.id }));
+    (await client.container.logs(container, { since })).on("data", (data) =>
+      containerLog.trace(data.trim(), { containerId: container.id })
+    );
   }
 }
