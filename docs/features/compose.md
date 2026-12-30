@@ -25,6 +25,22 @@ const environment = await new DockerComposeEnvironment(
 );
 ```
 
+Create an environment from a definition held in memory, as an object or as YAML text, instead of a compose file:
+
+```js
+const environment = await DockerComposeEnvironment.fromDefinition({
+  services: {
+    redis: { image: `redis:${version}`, ports: ["6379"] },
+  },
+}).up();
+```
+
+Relative paths in the definition are resolved against the current working directory. Pass a directory as the second argument to use another one:
+
+```js
+const environment = await DockerComposeEnvironment.fromDefinition(definition, "/path/to/build-context").up();
+```
+
 Provide a list of service names to only start those services:
 
 ```js

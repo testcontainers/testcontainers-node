@@ -21,6 +21,7 @@ export class DockerComposeEnvironment {
   private readonly composeFilePath: string;
   private readonly composeFiles: string | string[];
   private readonly defaultProjectName: string;
+  private definition?: string;
 
   private projectName?: string;
   private build = false;
@@ -39,6 +40,20 @@ export class DockerComposeEnvironment {
     this.composeFilePath = composeFilePath;
     this.composeFiles = composeFiles;
     this.defaultProjectName = `testcontainers-${uuid.nextUuid()}`;
+  }
+
+  public static fromDefinition(
+    definition: string | Record<string, unknown>,
+    directory: string = process.cwd()
+  ): DockerComposeEnvironment {
+    return new DockerComposeEnvironment(directory, []).withDefinition(
+      typeof definition === "string" ? definition : JSON.stringify(definition)
+    );
+  }
+
+  private withDefinition(definition: string): this {
+    this.definition = definition;
+    return this;
   }
 
   public withBuild(): this {
@@ -97,7 +112,7 @@ export class DockerComposeEnvironment {
   }
 
   public withClientOptions(
-    options: Partial<Omit<ComposeOptions, "filePath" | "files" | "projectName" | "environment">>
+    options: Partial<Omit<ComposeOptions, "filePath" | "files" | "definition" | "projectName" | "environment">>
   ): this {
     this.clientOptions = { ...this.clientOptions, ...options };
     return this;
@@ -122,6 +137,7 @@ export class DockerComposeEnvironment {
       ...remainingClientOptions,
       filePath: this.composeFilePath,
       files: this.composeFiles,
+      definition: this.definition,
       projectName,
     };
 
