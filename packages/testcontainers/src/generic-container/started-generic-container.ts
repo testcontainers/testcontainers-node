@@ -94,7 +94,11 @@ export class StartedGenericContainer implements StartedTestContainer {
     const client = await getContainerRuntimeClient();
     const resolvedOptions: RestartOptions = { timeout: 0, ...options };
     await client.container.restart(this.container, resolvedOptions);
+    await this.waitUntilStarted(client);
+    log.info(`Restarted container`, { containerId: this.container.id });
+  }
 
+  private async waitUntilStarted(client: ContainerRuntimeClient): Promise<void> {
     this.inspectResult = await inspectContainerUntilPortsExposed(
       () => client.container.inspect(this.container),
       this.container.id
@@ -112,7 +116,6 @@ export class StartedGenericContainer implements StartedTestContainer {
     );
 
     await waitForContainer(client, this.container, this.waitStrategy, this.boundPorts, startTime);
-    log.info(`Restarted container`, { containerId: this.container.id });
   }
 
   private async stopContainer(options: Partial<StopOptions> = {}): Promise<StoppedGenericContainer> {
@@ -134,7 +137,22 @@ export class StartedGenericContainer implements StartedTestContainer {
       await this.containerIsStopped();
     }
 
-    return new StoppedGenericContainer(this.container);
+    return new StoppedGenericContainer(this.container, () => this.startStoppedContainer());
+  }
+
+  private async startStoppedContainer(): Promise<StartedTestContainer> {
+    return this.stopContainerLock.acquire("stop", async () => {
+      if (!this.stoppedContainer) {
+        return this;
+      }
+      log.info(`Starting stopped container...`, { containerId: this.container.id });
+      const client = await getContainerRuntimeClient();
+      await client.container.start(this.container);
+      await this.waitUntilStarted(client);
+      this.stoppedContainer = undefined;
+      log.info(`Started stopped container`, { containerId: this.container.id });
+      return this;
+    });
   }
 
   public getHost(): string {
