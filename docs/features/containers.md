@@ -444,6 +444,28 @@ const container = await new GenericContainer("alpine").start();
 await container.restart();
 ```
 
+## Starting a stopped container
+
+A container that was stopped but not removed can be started again. This is useful for example to test how your application behaves while a dependency is down:
+
+```js
+const container = await new GenericContainer("alpine").start();
+const stoppedContainer = await container.stop({ remove: false });
+
+await stoppedContainer.start();
+```
+
+The container keeps its files, and `container` can be used again. As with a restart, its mapped ports can change, so call `getMappedPort` again after starting it.
+
+If you no longer need a stopped container, you can remove it:
+
+```js
+const container = await new GenericContainer("alpine").start();
+const stoppedContainer = await container.stop({ remove: false });
+
+await stoppedContainer.remove();
+```
+
 ## Committing a container to an image
 
 ```js

@@ -99,7 +99,8 @@ export interface StartedTestContainer extends AsyncDisposable {
 }
 
 export interface StoppedTestContainer {
+  start(): Promise<StartedTestContainer>;
+  remove(options?: Partial<Pick<StopOptions, "removeVolumes">>): Promise<void>;
   getId(): string;
-
   copyArchiveFromContainer(path: string): Promise<NodeJS.ReadableStream>;
 }
