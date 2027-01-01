@@ -35,7 +35,15 @@ export {
 } from "./types";
 export { BoundPorts } from "./utils/bound-ports";
 export { LABEL_TESTCONTAINERS_SESSION_ID } from "./utils/labels";
-export { getContainerPort, hasHostBinding, PortWithBinding, PortWithOptionalBinding } from "./utils/port";
+export {
+  ContainerPort,
+  Exposed,
+  getContainerPort,
+  hasHostBinding,
+  PortsOf,
+  PortWithBinding,
+  PortWithOptionalBinding,
+} from "./utils/port";
 export { PortGenerator, RandomPortGenerator } from "./utils/port-generator";
 export { ImagePullPolicy, PullPolicy } from "./utils/pull-policy";
 export { HttpWaitStrategyOptions } from "./wait-strategies/http-wait-strategy";

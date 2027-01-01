@@ -621,6 +621,8 @@ const container = await new GenericContainer("alpine")
 const httpPort = container.getMappedPort(80);
 ```
 
+In TypeScript, `getMappedPort` only accepts the ports passed to `withExposedPorts`, so `container.getMappedPort(81)` above does not compile. To look up a port held in a `number` variable, declare the container as `StartedTestContainer`, which accepts any port.
+
 If a container exposes a single port, you can use the following convenience method:
 
 ```js

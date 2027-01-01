@@ -18,12 +18,12 @@ import type {
   TmpFs,
   Ulimits,
 } from "./types";
-import type { PortWithOptionalBinding } from "./utils/port";
+import type { ContainerPort, Exposed, PortsOf, PortWithOptionalBinding } from "./utils/port";
 import type { ImagePullPolicy } from "./utils/pull-policy";
 import type { WaitStrategy } from "./wait-strategies/wait-strategy";
 
 export interface TestContainer {
-  start(): Promise<StartedTestContainer>;
+  start(): Promise<StartedTestContainer<PortsOf<this>>>;
   withEnvironment(environment: Environment): this;
   withCommand(command: string[]): this;
   withEntrypoint(entrypoint: string[]): this;
@@ -34,7 +34,9 @@ export interface TestContainer {
   withSecurityOpt(...securityOptions: string[]): this;
   withAddedCapabilities(...capabilities: string[]): this;
   withDroppedCapabilities(...capabilities: string[]): this;
-  withExposedPorts(...ports: PortWithOptionalBinding[]): this;
+  withExposedPorts<const T extends readonly PortWithOptionalBinding[]>(
+    ...ports: T
+  ): this & Exposed<ContainerPort<T[number]>>;
   withBindMounts(bindMounts: BindMount[]): this;
   withHealthCheck(healthCheck: HealthCheck): this;
   withWaitStrategy(waitStrategy: WaitStrategy): this;
@@ -74,15 +76,15 @@ export interface StopOptions {
   removeVolumes: boolean;
 }
 
-export interface StartedTestContainer extends AsyncDisposable {
+export interface StartedTestContainer<P extends number = number> extends AsyncDisposable {
   stop(options?: Partial<StopOptions>): Promise<StoppedTestContainer>;
   restart(options?: Partial<RestartOptions>): Promise<void>;
   commit(options: CommitOptions): Promise<string>;
   getHost(): string;
   getHostname(): string;
   getFirstMappedPort(): number;
-  getMappedPort(port: number, protocol?: string): number;
-  getMappedPort(portWithProtocol: `${number}/${"tcp" | "udp"}`): number;
+  getMappedPort(port: P, protocol?: string): number;
+  getMappedPort(portWithProtocol: `${P}/${"tcp" | "udp"}`): number;
   getName(): string;
   getLabels(): Labels;
   getId(): string;
