@@ -30,7 +30,15 @@ import type {
 import { BoundPorts } from "../utils/bound-ports";
 import { createLabels, LABEL_TESTCONTAINERS_CONTAINER_HASH, LABEL_TESTCONTAINERS_SESSION_ID } from "../utils/labels";
 import { mapInspectResult } from "../utils/map-inspect-result";
-import { getContainerPort, getProtocol, hasHostBinding, type PortWithOptionalBinding } from "../utils/port";
+import {
+  type ContainerPort,
+  type Exposed,
+  getContainerPort,
+  getProtocol,
+  hasHostBinding,
+  type PortsOf,
+  type PortWithOptionalBinding,
+} from "../utils/port";
 import { type ImagePullPolicy, PullPolicy } from "../utils/pull-policy";
 import { selectWaitStrategy } from "../wait-strategies/utils/wait-strategy-selector";
 import { waitForContainer } from "../wait-strategies/wait-for-container";
@@ -92,7 +100,7 @@ export class GenericContainer implements TestContainer {
 
   protected containerStarting?(inspectResult: InspectResult, reused: boolean): Promise<void>;
 
-  public async start(): Promise<StartedTestContainer> {
+  public async start(): Promise<StartedTestContainer<PortsOf<this>>> {
     const shouldPull = this.pullPolicy.shouldPull();
     const client = await getContainerRuntimeClient();
     if (shouldPull === "never") {
@@ -406,7 +414,9 @@ export class GenericContainer implements TestContainer {
     return this;
   }
 
-  public withExposedPorts(...ports: PortWithOptionalBinding[]): this {
+  public withExposedPorts<const T extends readonly PortWithOptionalBinding[]>(
+    ...ports: T
+  ): this & Exposed<ContainerPort<T[number]>> {
     const exposedPorts: { [port: string]: Record<string, never> } = {};
     for (const exposedPort of ports) {
       const containerPort = getContainerPort(exposedPort);
@@ -436,7 +446,7 @@ export class GenericContainer implements TestContainer {
       ...portBindings,
     };
 
-    return this;
+    return this as this & Exposed<ContainerPort<T[number]>>;
   }
 
   protected hasExposedPort(port: PortWithOptionalBinding): boolean {

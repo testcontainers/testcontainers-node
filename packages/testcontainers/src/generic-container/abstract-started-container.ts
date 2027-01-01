@@ -11,8 +11,8 @@ import type {
   Labels,
 } from "../types";
 
-export class AbstractStartedContainer implements StartedTestContainer {
-  constructor(protected readonly startedTestContainer: StartedTestContainer) {}
+export class AbstractStartedContainer<P extends number = number> implements StartedTestContainer<P> {
+  constructor(protected readonly startedTestContainer: StartedTestContainer<P>) {}
 
   protected containerStopping?(): Promise<void>;
 
@@ -52,9 +52,9 @@ export class AbstractStartedContainer implements StartedTestContainer {
     return this.startedTestContainer.getFirstMappedPort();
   }
 
-  public getMappedPort(port: number, protocol?: string): number;
-  public getMappedPort(portWithProtocol: `${number}/${"tcp" | "udp"}`): number;
-  public getMappedPort(port: number | `${number}/${"tcp" | "udp"}`, protocol?: string): number {
+  public getMappedPort(port: P, protocol?: string): number;
+  public getMappedPort(portWithProtocol: `${P}/${"tcp" | "udp"}`): number;
+  public getMappedPort(port: P | `${P}/${"tcp" | "udp"}`, protocol?: string): number {
     if (typeof port === "number") {
       return this.startedTestContainer.getMappedPort(port, protocol);
     }
